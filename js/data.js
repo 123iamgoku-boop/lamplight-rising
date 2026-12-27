@@ -1,4 +1,5 @@
 // Every name and number worth tweaking.
+import * as X from './data2.js';
 export const RANKS = [['Spark', 1, '#ff9646'], ['Flicker', 8, '#ffbe50'], ['Flame', 16, '#ff6e28'], ['Blaze', 26, '#ff3228'], ['Beacon', 38, '#50e6ff'], ['Dawn', 52, '#ffe28c'], ['Zenith', 64, '#ffffff'], ['Corona', 76, '#ff9a3a'], ['Solstice', 88, '#7affb0'], ['Eclipse', 100, '#a05aff'], ['Nova', 115, '#ff5ad8'], ['Starborn', 130, '#8ab8ff'], ['Celestial', 145, '#ffe8c0'], ['Everlight', 160, '#5affea'], ['Lightbringer', 180, '#ffd23a'], ['First Flame', 200, '#ff4a1a']].map(([name, level, color]) => ({ name, level, color }));
 export const POWERS = [
   { id: 'Gust', name: 'Gust Step', unlock: 1, oil: 6, cd: 2.2, mult: .8, range: 26, color: '#78f0ff', desc: 'Vanish through your enemies. Nothing can hit you mid-step.' },
@@ -109,20 +110,22 @@ export const EXTRAS = {
   Stair: { id: 'Stair', name: 'The Long Stair', place: 'The Long Stair', rank: 1, color: '#ff9a6b', sky: ['#090506', '#4a2618'], desc: 'Endless floors. How high can you climb?' },
   Trial: { id: 'Trial', name: 'Hall of Glass', place: 'Hall of Glass', rank: 1, color: '#ffd36b', sky: ['#030b0c', '#1c5650'], desc: 'Break the Glass Sentinel alone' },
   Overdue: { id: 'Overdue', name: 'The Overdue Page', place: 'The Overdue Page', rank: 1, color: '#ff2f2f', sky: ['#0a0203', '#5c0c10'], desc: 'Survive 75 seconds' },
-  Arena: { id: 'Arena', name: 'The Mod Arena', place: 'The Mod Arena', rank: 1, color: '#c88aff', sky: ['#08040f', '#3a1a5c'], desc: 'Fight any modded boss' } };
+  Arena: { id: 'Arena', name: 'The Mod Arena', place: 'The Mod Arena', rank: 1, color: '#c88aff', sky: ['#08040f', '#3a1a5c'], desc: 'Fight a boss again' },
+  High: { id: 'High', name: 'The High Court', place: 'The High Court', rank: 7, color: '#fff0b8', sky: ['#1a1c44', '#c86a3a'], desc: 'Ten great doors for high ranks' },
+  Story: { id: 'Story', name: 'The Story Door', place: 'The Story Door', rank: 1, color: '#5affb0', sky: ['#04120c', '#1c5a44'], desc: 'Adventure packs start here' } };
 export const HUBSKY = ['#0a0618', '#6e2416'];
 export const ORDER = ['Bramblehound', 'Gloomcap', 'Rootstalker', 'Ripclaw', 'Gulper', 'Frostwraith', 'Rimehorn', 'Bladecrawler', 'FurnaceBrute', 'MothDuelist', 'Dustweaver', 'Starless'];
-export const PLACES = { Door1: [-105.25, 0, -38.31], Door2: [-74.94, 0, -83.23], Door3: [-27.1, 0, -108.67], Door4: [27.1, 0, -108.67], Door5: [74.94, 0, -83.23], Door6: [105.25, 0, -38.31], Trial: [-102.85, 0, 25.64], Stair: [102.85, 0, 25.64], Overdue: [78.77, 0, 70.93], Wrenna: [-56.99, 0.3, 58.99, -45], Brannoch: [-83.38, 0.3, 16.24, -80], Odalys: [60.99, 0.3, 56.99, 45], Pell: [14, 0.6, 58, -25], Spawn: [0, 1, 84] };
+export const PLACES = { Door1: [-105.25, 0, -38.31], Door2: [-74.94, 0, -83.23], Door3: [-27.1, 0, -108.67], Door4: [27.1, 0, -108.67], Door5: [74.94, 0, -83.23], Door6: [105.25, 0, -38.31], Trial: [-102.85, 0, 25.64], Stair: [102.85, 0, 25.64], Overdue: [78.77, 0, 70.93], Wrenna: [-56.99, 0.3, 58.99, -45], Brannoch: [-83.38, 0.3, 16.24, -80], Odalys: [60.99, 0.3, 56.99, 45], Pell: [14, 0.6, 58, -25], Spawn: [0, 1, 84], High: [-78.77, 0, 70.93], Story: [44, 0, 96] };
 export const pretty = k => FOES[k].title || k.replace(/([a-z])([A-Z])/g, '$1 $2');
 const q = (text, kind, n, xp, glint, what) => ({ text, kind, n, xp, glint, what });
 export const STORY = [q('Walk through the Overgrown Door', 'enter', 1, 40, 80, 'Door1'), q('Defeat 8 creatures', 'kill', 8, 90, 100), q('Kindle your first Lanternkin', 'kindle', 1, 110, 120), q('Spend 4 stat points in the Almanac', 'stat', 4, 120, 120), q('Defeat Old Thicket', 'boss', 1, 260, 300, 'OldThicket'), q("Improve a weapon at Brannoch's forge", 'forge', 1, 200, 150), q('Pass a Rank Trial in the Hall of Glass', 'rank', 1, 420, 500), q('Defeat the Drowned Captain', 'boss', 1, 1100, 900, 'DrownedCaptain'), q('Climb to floor 10 of the Long Stair', 'floor', 10, 1500, 1200), q('Defeat the Cold Astronomer', 'boss', 1, 3600, 2600, 'ColdAstronomer'), q('Kindle 25 Lanternkin in total', 'kindle', 25, 3800, 2800), q('Defeat the Cinder Colossus', 'boss', 1, 8600, 6500, 'CinderColossus'), q('Defeat Queen Vesper', 'boss', 1, 21000, 16000, 'QueenVesper'), q('Reach the rank of Dawn', 'rankis', 6, 30000, 40000), q('Go through the Last Door and defeat Umbrel', 'boss', 1, 90000, 120000, 'Umbrel')];
 export const DAILY = [q('Defeat 40 creatures', 'kill', 40), q('Land 15 critical hits', 'crit', 15), q('Clear 2 doors', 'clear', 2), q('Kindle 5 Lanternkin', 'kindle', 5), q('Use powers 30 times', 'power', 30), q('Walk 3,000 steps', 'walk', 3000), q('Climb 8 floors of the Long Stair', 'climb', 8)];
 export const SUDDEN = [{ text: 'Defeat 5 creatures in 25 seconds', kind: 'kill', n: 5, time: 25 }, { text: 'Land 3 critical hits in 20 seconds', kind: 'crit', n: 3, time: 20 }, { text: 'Use 4 powers in 25 seconds', kind: 'power', n: 4, time: 25 }];
 export const STATS = [['Might', 'Weapon and power damage'], ['Vigor', 'Health and healing'], ['Swift', 'Speed and critical chance'], ['Focus', 'Oil, kindling and kin damage']];
-export const need = l => Math.floor(45 + 26 * l ** 1.8), foeHp = l => Math.floor((38 + 15 * l ** 1.52) * (1 + (l / 30) ** 1.7)), foeDmg = l => 7 + 1.75 * l ** 1.27, foeXp = l => 9 + 3.1 * l ** 1.28, foeGlint = l => 5 + 1.6 * l ** 1.18;
+export const TOP = 250, need = l => Math.floor(45 + 26 * l ** 1.8), foeHp = l => Math.floor((38 + 15 * l ** 1.52) * (1 + (l / 30) ** 1.7)), foeDmg = l => 7 + 1.75 * l ** 1.27, foeXp = l => (9 + 3.1 * l ** 1.28) * (1 + Math.max(0, l - 60) / 60), foeGlint = l => 5 + 1.6 * l ** 1.18;
 export const maxHp = S => 1 + Math.floor((110 + S.level * 9 + S.stats.Vigor * 13) * (1 + rel(S, 'hp'))), maxOil = S => Math.floor((80 + S.level * 1.5 + S.stats.Focus * 2.5) * (1 + rel(S, 'oil'))), speed = S => Math.min(30, 20 + S.stats.Swift * .09) * (1 + rel(S, 'spd')), crit = S => Math.min(.65, .06 + S.stats.Swift * .004 + rel(S, 'crit'));
 // what the mods add: numbers for rel(), and whether a modded thing may be used
-export const modk = { m: {}, kinCap: 0, on: () => false }, off = o => !!o?.mod && !modk.on(o.mod), base = k => FOES[k]?.base || k;
+export const modk = { m: {}, kinCap: 0, on: () => false }, off = o => !!o?.mod && !modk.on(o.mod) && !(live.S && o.has?.(live.S)), base = k => FOES[k]?.base || k;
 export const live = { S: null }, wPower = (n, l) => (WEAPONS[n].grow ? (14 + (live.S?.level || 1) * 4.4) * WEAPONS[n].grow : WEAPONS[n].power) * (1 + .13 * l), damage = S => (wPower(S.weapon, S.weapons[S.weapon]) + 5) * (1 + S.stats.Might * .028) * (1 + S.level * .012) * (1 + (S.rank - 1) * .1) * (1 + rel(S, 'dmg'));
 // a colour for every follower: the ones that walk with you never share one
 const HUES = ['#ff3b3b', '#3ba7ff', '#4dff6a', '#ffd23b', '#b45bff', '#ff7a1f', '#2ff3e0', '#ff5ad1', '#f4f4ff', '#a4ff2e', '#5a6bff', '#ff9fb0', '#1fd191', '#ffb98a', '#8fd8ff', '#c9a2ff'];
@@ -229,7 +232,7 @@ export const fresh = () => { armK = '-'; };
 let armK = '', armV = {}; function arm(S, k) { const w = S.wear; if (!w) return 0; const key = Object.keys(SLOTS).map(s => (w[s] || '') + (S.armor[w[s] + '.' + s] || 0)).join(); if (key !== armK) { armK = key; armV = {}; for (const s in SLOTS) if (w[s]) { const b = armorBonus(w[s], s, S.armor[w[s] + '.' + s] || 0); for (const q in b) armV[q] = (armV[q] || 0) + b[q]; } const n = setCount(S); for (const s in n) { const f = n[s] > 3 ? 1 : n[s] > 1 ? .5 : 0; for (const q in ARMOR[s].m) armV[q] = (armV[q] || 0) + ARMOR[s].m[q] * f; } armV.guard = Math.min(.45, armV.guard || 0); } return armV[k] || 0; }
 export const stat = m => Object.entries(m).filter(([, v]) => v).map(([k, v]) => `${{ guard: 'damage taken -', hp: 'health +', dmg: 'damage +', pow: 'power damage +', spd: 'speed +' }[k]}${(v * 100).toFixed(v < .1 ? 1 : 0)}%`).join(', ');
 // ---- gates: they open anywhere, for a while
-export const GRADES = [['E', 1, '#7ae0ff'], ['D', 9, '#5ac0ff'], ['C', 17, '#5a90ff'], ['B', 28, '#7a6aff'], ['A', 40, '#b45aff'], ['S', 54, '#ff8ae0']].map(([g, level, color]) => ({ g, level, color }));
+export const GRADES = [['E', 1, '#7ae0ff'], ['D', 9, '#5ac0ff'], ['C', 17, '#5a90ff'], ['B', 28, '#7a6aff'], ['A', 40, '#b45aff'], ['S', 54, '#ff8ae0'], ['SS', 78, '#ffd84a'], ['SSS', 112, '#ff7a3a'], ['EX', 155, '#ffffff']].map(([g, level, color]) => ({ g, level, color }));
 export const GATELANDS = [['Rootbound Hollow', 'Door1'], ['The Sunken Vault', 'Door2'], ['The Hoarfrost Cellar', 'Door3'], ['The Slag Mines', 'Door4'], ['The Silk Crypt', 'Door5'], ['The Lightless Stair', 'Door6']];
 // ---- the Wilds: six areas around the city. ang: direction from the city, 0 is south
 const ar = (id, name, ang, level, color, st, foes, boss, mat, weapon, line) => ({ id, name, ang, level, color, st, foes, boss, mat, weapon, line });
@@ -262,3 +265,18 @@ export const AREAS = [
   ar('ruin', 'The Fallen Kingdom', -2.618, 50, '#e8c86a', 'glass', ['FallenKnight', 'Gravewalker'], 'KingHollow', 'Crown gold', 'Kingsbane', 'a throne with nobody left to kneel'),
   ar('bone', 'The Dragon Graveyard', 2.618, 62, '#8affa8', 'star', ['Bonehound', 'Ashwing'], 'Morgrath', 'Dragon bone', 'Bonewyrm Axe', 'they came here to be forgotten')
 ];
+// ---- the high ranks: creatures, kings, doors, weapons, armor, lands, hunts, all from the tables in data2.js
+export const eff = t => Object.fromEntries(t.trim().split(/\s+/).filter(Boolean).map(x => { const m = x.match(/^([a-z]+)(.*)$/); return [m[1], +m[2]]; }));
+export const variant = (k, name, base, color, o = {}) => { const f = FOES[base]; if (!f) throw new Error('no ' + base); FOES[k] = { ...f, title: name, line: o.line || f.line, hp: f.hp * (o.hp || 1), dmg: f.dmg * (o.dmg || 1), speed: f.speed * (o.speed || 1), size: o.size || 1, base, color, wear: [o.chest || false, o.head || false] }; if (f.h) FOES[k].h = f.h * (o.size || 1); if (o.from && o.from !== base) FOES[k].from = o.from; return k; };
+for (const [n, b0, c, , chest, head, hp, dmg, speed, size] of X.CREATURES) variant(X.key(n), n, b0, c, { chest, head, hp: +hp, dmg: +dmg, speed: +speed, size: +size });
+for (const [n, b0, c, , chest, head, hp, dmg, speed, size, line, from] of X.KINGS) variant(X.key(n), n, b0, c, { chest, head, hp: +hp, dmg: +dmg, speed: +speed, size: +size, line: line[0].toLowerCase() + line.slice(1), from });
+DOORS.push(...X.DOORS2);
+for (const [n, from, a, , , size, , , , power, speed, tier, words] of X.ARMS2) WEAPONS[n] = { power: +power, speed: +speed, range: Math.round(WEAPONS[from].range * Math.max(1, +size.split(',')[1])), rank: 1, price: 0, tier, glow: a, desc: words, base: from };
+for (const [id, name, tier, price, rank, , second, , , , , bonus, , words] of X.PLATE2) ARMOR[id] = { name, tier: +tier, price: +price, rank: +rank, color: second, m: eff(bonus), desc: words };
+AREAS.push(...X.LANDS2.map(a => ar(...a)));
+for (const [id, name, desc, m] of X.RELICS2) RELICS[id] = { area: -1, name, desc, m: eff(m) };
+export const HUNTS = X.HUNTS.map(([name, b0, color, land, , chest, head, reward, words], i) => { const k = 'H' + name.replace(/[^A-Za-z]/g, ''); variant(k, name, b0, color, { chest, head, hp: 1.5, dmg: 1.15, speed: 1.08 }); FOES[k].hunt = i; return { i, id: k, name, land: +land, reward, words: words }; });
+STORY.push(q('Reach the rank of Zenith', 'rankis', 7, 140000, 160000), q('Win one quest from an adventure pack', 'pack', 1, 60000, 60000), ...X.DOORS2.flatMap((D2, i) => [...(i === 0 ? [q('Walk through the White Door in the High Court', 'enter', 1, 60000, 60000, 'Door7')] : []), ...(i === 1 ? [q('Win 3 hunts in the Wilds', 'hunt', 3, 150000, 120000)] : []), ...(i === 3 ? [q('Beat a boss of the Far Lands', 'far', 1, 300000, 260000)] : []), q(`Defeat ${FOES[D2.boss].title}`, 'boss', 1, 160000 * (i + 1), 170000 * (i + 1), D2.boss)]));
+// halls of the high doors can also open behind a gate
+export const HIGHLANDS = X.DOORS2.map(d => [d.place, d.id]);
+

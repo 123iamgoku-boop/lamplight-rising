@@ -82,7 +82,7 @@ Mothwing|Riptide Blades|#c8b088|#ff7a4a|w|1.2,1.1|burn|shades|1.1|.23|Bad at sta
 Iron Lung|Piston Gauntlet|#8a9ab0|#ff5a4a|h|1.3,1.1|drain|quake|1.2|.36|Breathe in. Punch out.
 Fever Dream|Moonsplitter|#ff5ae0|#5affea|t|1.2,1.1|shock|spiral|1.3|.46|It makes sense while you hold it.
 Homecoming|Lamp Pole|#ff7a5a|#fff0d8|d|1.2,1.2|drain|storm|1.25|.38|Light at both ends.
-The First Flame|Vulkarn Greatblade|#ffffff|#ff8a1a|h|1.5,1.25|burn|giant|1.5|.5|Every other lamp was lit from this one.
+The First Flame Blade|Vulkarn Greatblade|#ffffff|#ff8a1a|h|1.5,1.25|burn|giant|1.5|.5|Every other lamp was lit from this one.
 `);
 
 // name | main | second | helm (visor, hood, crown, none) | horns | wings | halo | bonus | regalia

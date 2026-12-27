@@ -7,6 +7,7 @@ import { sfx, speak, talking, music, preload } from './audio.js';
 import { LINES } from './lines.js';
 import { MODELS } from './body.js';
 import * as Life from './life.js';
+import * as Packs from './packs.js';
 import { forge, Limb } from './forge.js';
 import { land, local, cur, high, gy, areaAt, bump, mapR } from './wild.js';
 import * as Rm from './roam.js';
@@ -16,14 +17,15 @@ const up = (p, y) => V(p.x, p.y + y, p.z), pick = a => a[Math.random() * a.lengt
 export const list = w => (G.S?.gates?.list || []).filter(g => w === undefined || g.w === w);
 export const colour = g => g.kind === 'red' ? '#ff2a30' : g.kind === 'double' ? '#ffd86a' : D.GRADES[g.g].color;
 export const title = g => g.kind === 'red' ? `${D.GRADES[g.g].g}-Rank Red Gate` : g.kind === 'double' ? `${D.GRADES[g.g].g}-Rank Double Gate` : `${D.GRADES[g.g].g}-Rank Gate`;
-export const level = g => { const a = D.GRADES[g.g].level, b = (D.GRADES[g.g + 1]?.level || 100) - 1; return clamp(clamp(G.S.level, a, b) + (g.kind === 'red' ? 3 : g.kind === 'double' ? 1 : 0), 1, 100); };
+export const level = g => { const a = D.GRADES[g.g].level, b = (D.GRADES[g.g + 1]?.level || D.TOP + 1) - 1; return clamp(clamp(G.S.level, a, b) + (g.kind === 'red' ? 3 : g.kind === 'double' ? 1 : 0), 1, D.TOP); };
 export const left = g => Math.max(0, g.until - G.S.play);
 const MODS = { swarm: 'Swarm: twice as many, half as tough', giants: 'Giants: everything in here is huge', storm: 'Storm: lightning keeps falling', rich: 'Vein of glint: double glint', dark: 'Lightless: you cannot see far' };
 // ---- opening and closing
-const POOL = () => { const o = []; D.DOORS.forEach((d, i) => o.push([d.foes, d.boss, d.level])); D.AREAS.forEach((a, i) => o.push([a.foes, a.boss, i < 6 || i > 17 ? a.level : 4 + (i - 6) * 3])); return o.filter(x => x[1] !== 'Umbrel' && D.FOES[x[1]]); };
+const LANDS = [...D.GATELANDS, ...D.HIGHLANDS];
+const POOL = () => { const o = []; D.DOORS.forEach((d, i) => o.push([d.foes, d.boss, d.level])); D.AREAS.forEach((a, i) => o.push([a.foes, a.boss, i < 6 || i > 17 ? a.level : 4 + (i - 6) * 3])); for (const p of Packs.active()) o.push([p.foes, p.boss, 1]); return o.filter(x => x[1] !== 'Umbrel' && D.FOES[x[1]]); };
 function open(w, kind, at) {
-  const lvl = G.S.level, now = D.GRADES.reduce((a, g, i) => lvl >= g.level ? i : a, 0), g = clamp(now + pick([-1, 0, 0, 0, D.GRADES[now + 1]?.level - lvl <= (kind === 'blue' ? 5 : 2) ? 1 : 0]), 0, 5), P = POOL().filter(x => x[2] <= lvl + 14), a = pick(P), b = pick(P); let p = at; for (let t = 0; t < 90 && !p; t++) { const R = mapR() * .92, nr = t < 60 && list(w).length % 2 === 0, x = nr ? G.pos.x + rnd(-620, 620) : rnd(-R, R), z = nr ? G.pos.z + rnd(-620, 620) : rnd(-R, R), h = high(x, z); if (Math.hypot(x, z) > R || (!w && Math.hypot(x, z) < 480) || areaAt(x, z) < 1) continue; if ([[9, 0], [-9, 0], [0, 9], [0, -9]].some(([i, j]) => Math.abs(high(x + i, z + j) - h) > 3.4 || cur.w?.block(x + i, z + j) || cur.w?.burn?.(x + i, z + j))) continue; if (local().some(q => Math.hypot(q.x - x, q.z - z) < q.r + 26) || list(w).some(q => Math.hypot(q.x - x, q.z - z) < 160)) continue; if ([[0, 0], [7, 0], [-7, 0], [0, 7], [0, -7]].some(([i, j]) => { const q = { x: x + i, z: z + j }; bump(q); return Math.hypot(q.x - x - i, q.z - z - j) > .1; })) continue; p = { x, z }; } if (!p) return;
-  const q = { id: 'g' + (++S().n), w, x: Math.round(p.x), z: Math.round(p.z), g, kind, land: Math.random() * 6 | 0, foes: [...new Set([...a[0], pick(b[0])])], boss: pick([a, b])[1], mod: Math.random() < .55 ? pick(Object.keys(MODS)) : '', until: G.S.play + 900 + Math.random() * 1500 }; S().list.push(q); return q;
+  const lvl = G.S.level, now = D.GRADES.reduce((a, g, i) => lvl >= g.level ? i : a, 0), g = clamp(now + pick([-1, 0, 0, 0, D.GRADES[now + 1]?.level - lvl <= (kind === 'blue' ? 5 : 2) ? 1 : 0]), 0, D.GRADES.length - 1), P = POOL().filter(x => x[2] <= lvl + 14), a = pick(P), b = pick(P); let p = at; for (let t = 0; t < 90 && !p; t++) { const R = mapR() * .92, nr = t < 60 && list(w).length % 2 === 0, x = nr ? G.pos.x + rnd(-620, 620) : rnd(-R, R), z = nr ? G.pos.z + rnd(-620, 620) : rnd(-R, R), h = high(x, z); if (Math.hypot(x, z) > R || (!w && Math.hypot(x, z) < 480) || areaAt(x, z) < 1) continue; if ([[9, 0], [-9, 0], [0, 9], [0, -9]].some(([i, j]) => Math.abs(high(x + i, z + j) - h) > 3.4 || cur.w?.block(x + i, z + j) || cur.w?.burn?.(x + i, z + j))) continue; if (local().some(q => Math.hypot(q.x - x, q.z - z) < q.r + 26) || list(w).some(q => Math.hypot(q.x - x, q.z - z) < 160)) continue; if ([[0, 0], [7, 0], [-7, 0], [0, 7], [0, -7]].some(([i, j]) => { const q = { x: x + i, z: z + j }; bump(q); return Math.hypot(q.x - x - i, q.z - z - j) > .1; })) continue; p = { x, z }; } if (!p) return;
+  const q = { id: 'g' + (++S().n), w, x: Math.round(p.x), z: Math.round(p.z), g, kind, land: Math.random() * (lvl > 58 ? LANDS.length : 6) | 0, foes: [...new Set([...a[0], pick(b[0])])], boss: pick([a, b])[1], mod: Math.random() < .55 ? pick(Object.keys(MODS)) : '', until: G.S.play + 900 + Math.random() * 1500 }; S().list.push(q); return q;
 }
 const drop = g => { S().list = S().list.filter(q => q.id !== g.id); const m = mesh.get(g.id); if (m) { m.free(); mesh.delete(g.id); } };
 const mesh = new Map(); let mat, tick = 0, geoS;
@@ -42,12 +44,12 @@ export function step(dt) {
 function spill(g) { const h = here(g), c = colour(g), live = []; ui.banner('GATE BREAK', 'They are coming out!', 2.4); speak('a_break'); F.boom(up(h, 8), 20, c, { n: 24 }); F.shatter(up(h, 10), 16, 70, c, .05, 1.6); F.wave(h, 60, c, .9, 4); F.kick(2.4); sfx('boom', .5); sfx('glass', .5); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283, f = foe(g.foes[i % g.foes.length], V(g.x + Math.cos(a) * 14, 0, g.z + Math.sin(a) * 14), level(g), 1, true); f.area = areaAt(g.x, g.z) - 1; if (i === 0) { f.elite = true; f.name = 'Dread ' + D.pretty(f.kind); f.max = f.hp = f.hp * 2.6; f.rad = 3; f.body.k = 1.5; f.body.h *= 1.5; } live.push(f); } G.breaks = { g, live }; }
 // ---- in
 export function reach() { if (!G.run?.wild) return null; const g = list(wk()).filter(g => far(g) < 24).sort((a, b) => far(a) - far(b))[0]; return g ? { t: 'Enter the ' + title(g), gate: g } : null; }
-export const info = g => `${D.GATELANDS[g.land][0]}. Level ${level(g)}.${g.mod ? ' ' + MODS[g.mod] + '.' : ''}`;
+export const info = g => `${(LANDS[g.land] || LANDS[0])[0]}. Level ${level(g)}.${g.mod ? ' ' + MODS[g.mod] + '.' : ''}`;
 export async function go(g) { if (G.cine || Rm.busy()) return; G.off = g.id; const c = colour(g); preload(['a_red', 'a_double', 'a_gin1', 'a_gin2', 'a_gin3']); await Rm.walkIn(g, c); start(g); }
 const RED = ['#160206', '#7a0a12'];
 function start(g) {
-  const [name, hall] = D.GATELANDS[g.land], base = D.DOORS.find(d => d.id === hall), c = colour(g), turned = g.kind === 'blue' && G.S.level > 6 && Math.random() < .07; if (turned) g.kind = 'red'; const red = g.kind === 'red', rc = red ? '#ff2a30' : g.kind === 'double' ? '#ffd86a' : base.color;
-  Rm.leaveWild(); hero.suck = 0; hero.walkAs = 0; G.cine = false; enter('Gate', { id: 'Gate', gate: g, name: title(g), place: name, desc: `${title(g)}, level ${level(g)}`, rank: 1, level: level(g), foes: g.foes, boss: g.boss, hall, color: rc, sky: red ? RED : base.sky, st: base.st, drop: '', voice: g.kind === 'blue' ? 'a_gin' + (1 + g.g % 3) : null }); const r = G.run; if (!r) return; r.lives = red ? 1 : 2; r.w = g.w; r.x = g.x; r.z = g.z; r.t1 = G.t; tint(g); if (red) G.q.unshift(['RedGate', turned]); ui.refresh();
+  const [name, hall] = (LANDS[g.land] || LANDS[0]), base = D.DOORS.find(d => d.id === hall), c = colour(g), turned = g.kind === 'blue' && G.S.level > 6 && Math.random() < .07; if (turned) g.kind = 'red'; const red = g.kind === 'red', rc = red ? '#ff2a30' : g.kind === 'double' ? '#ffd86a' : base.color;
+  Rm.leaveWild(); hero.suck = 0; hero.walkAs = 0; G.cine = false; enter('Gate', { id: 'Gate', gate: g, name: title(g), place: name, desc: `${title(g)}, level ${level(g)}`, rank: 1, level: level(g), foes: g.foes, boss: g.boss, hall, kit: base.kit, stone: base.stone, color: rc, sky: red ? RED : base.sky, st: base.st, drop: '', voice: g.kind === 'blue' ? 'a_gin' + (1 + g.g % 3) : null }); const r = G.run; if (!r) return; r.lives = red ? 1 : 2; r.w = g.w; r.x = g.x; r.z = g.z; r.t1 = G.t; tint(g); if (red) G.q.unshift(['RedGate', turned]); ui.refresh();
 }
 function tint(g) { if (g.kind === 'red') { U.sunC.value.set('#ff9a8a'); U.amb.value.set('#5a1a24'); U.rim.value.set('#ff2a30'); U.fogD.value = .0085; } if (g.mod === 'dark') { U.fogD.value = .019; U.amb.value.multiplyScalar(.6); } }
 // called when a wave of monsters has been placed
@@ -61,7 +63,7 @@ export function inside(r) {
   if (r.kind === 'Vault') { vault(r); return true; } const g = r.gate; if (g.mod === 'storm' && !r.over && G.t > stormT) { stormT = G.t + rnd(1.6, 2.6); for (let i = 0; i < 3; i++) { const p = FL(G.pos).add(V(rnd(-22, 22), 0, rnd(-26, 14))), s = O(p, 5); warnShape(s, 1); soon(1, () => { F.bolt(up(p, 60), up(p, .5), '#bfe0ff', 2.4, .3); F.wave(p, 9, '#bfe0ff', .3); F.scorch(p, 4, '#8ac8ff', 1.4); sfx('boom', 1.6); strike(v => within(s, v, .5), D.foeDmg(r.level) * .7); for (const f of around(p, 5)) harm(f, D.foeHp(r.level) * .12, false, true); }); } }
   if (r.second && G.pos.z < -381 && !G.cine) { r.second = false; G.cine = true; F.flash('#fff6e6', 1, .6); F.run(.5, k => { hero.suck = k; hero.walkAs = .6; G.pos.z = -381 - k * 12; hero.pos.copy(G.pos); }, () => { G.cine = false; hero.suck = 0; hero.walkAs = 0; toVault(r); }); return true; } return false;
 }
-const GEAR = g => ['scout', 'scout', 'iron', 'ember', 'rime', 'storm'][g];
+const GEAR = g => ['scout', 'scout', 'iron', 'ember', 'rime', 'storm', 'noon', 'umbra', 'astral'][g];
 // a new piece you do not own, or one more level on a piece you do
 export function gear(set) { const A = G.S.armor, no = Object.keys(D.SLOTS).filter(s => A[set + '.' + s] === undefined), s = no.length ? pick(no) : pick(Object.keys(D.SLOTS)), id = set + '.' + s, nm = `${D.ARMOR[set].name} ${D.SLOTS[s]}`; if (no.length) { A[id] = 0; if (!G.S.wear[s] || D.ARMOR[G.S.wear[s]].tier < D.ARMOR[set].tier) G.S.wear[s] = set; return `New armor: ${nm}.`; } if (A[id] < 10) { A[id]++; return `${nm} is now +${A[id]}.`; } const n = D.foeGlint(G.S.level) * 60; glint(n); return `+${D.comma(n)} glint.`; }
 export function trophy(a) { if (a.world && Math.random() < .55) { const t = gear('drake'); later(5, () => say('Armor', t, 'gold')); } }
