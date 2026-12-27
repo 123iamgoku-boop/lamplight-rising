@@ -6,7 +6,7 @@ export const ease = { out, back };
 export const fx = { shake: 0, slow: 1, hold: 0, now: 0, gt: 0 };
 const jobs = [];
 // your army fights with the same moves as the bosses; soft.k shrinks their pictures so they never hide the fight
-export const soft = { k: 0, with(k, f) { const o = soft.k; soft.k = k; try { f(); } finally { soft.k = o; } } }; const sz = v => soft.k ? v * soft.k : v;
+export const soft = { k: 0, big: 1, with(k, f) { const o = soft.k; soft.k = k; try { f(); } finally { soft.k = o; } } }; const sz = v => (soft.k ? v * soft.k : v) * soft.big;
 export const run = (d, f, e) => { jobs.push({ t: fx.now, d, f, e, q: soft.k }); };
 export const later = (d, f) => run(d, () => { }, f);
 const c3 = c => c instanceof T.Color ? c : col(c), WHITE = col('#fff6e6');
