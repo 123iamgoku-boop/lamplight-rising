@@ -1,5 +1,5 @@
 // Every name and number worth tweaking.
-export const RANKS = [['Spark', 1, '#ff9646'], ['Flicker', 8, '#ffbe50'], ['Flame', 16, '#ff6e28'], ['Blaze', 26, '#ff3228'], ['Beacon', 38, '#50e6ff'], ['Dawn', 52, '#ffe28c']].map(([name, level, color]) => ({ name, level, color }));
+export const RANKS = [['Spark', 1, '#ff9646'], ['Flicker', 8, '#ffbe50'], ['Flame', 16, '#ff6e28'], ['Blaze', 26, '#ff3228'], ['Beacon', 38, '#50e6ff'], ['Dawn', 52, '#ffe28c'], ['Zenith', 64, '#ffffff'], ['Corona', 76, '#ff9a3a'], ['Solstice', 88, '#7affb0'], ['Eclipse', 100, '#a05aff'], ['Nova', 115, '#ff5ad8'], ['Starborn', 130, '#8ab8ff'], ['Celestial', 145, '#ffe8c0'], ['Everlight', 160, '#5affea'], ['Lightbringer', 180, '#ffd23a'], ['First Flame', 200, '#ff4a1a']].map(([name, level, color]) => ({ name, level, color }));
 export const POWERS = [
   { id: 'Gust', name: 'Gust Step', unlock: 1, oil: 6, cd: 2.2, mult: .8, range: 26, color: '#78f0ff', desc: 'Vanish through your enemies. Nothing can hit you mid-step.' },
   { id: 'Crescent', name: 'Crescent Flare', unlock: 2, oil: 14, cd: 5, mult: 2.4, range: 25, color: '#ff6028', desc: 'Three burning crescents that split the ground.' },
@@ -108,7 +108,8 @@ export const DOORS = [
 export const EXTRAS = {
   Stair: { id: 'Stair', name: 'The Long Stair', place: 'The Long Stair', rank: 1, color: '#ff9a6b', sky: ['#090506', '#4a2618'], desc: 'Endless floors. How high can you climb?' },
   Trial: { id: 'Trial', name: 'Hall of Glass', place: 'Hall of Glass', rank: 1, color: '#ffd36b', sky: ['#030b0c', '#1c5650'], desc: 'Break the Glass Sentinel alone' },
-  Overdue: { id: 'Overdue', name: 'The Overdue Page', place: 'The Overdue Page', rank: 1, color: '#ff2f2f', sky: ['#0a0203', '#5c0c10'], desc: 'Survive 75 seconds' } };
+  Overdue: { id: 'Overdue', name: 'The Overdue Page', place: 'The Overdue Page', rank: 1, color: '#ff2f2f', sky: ['#0a0203', '#5c0c10'], desc: 'Survive 75 seconds' },
+  Arena: { id: 'Arena', name: 'The Mod Arena', place: 'The Mod Arena', rank: 1, color: '#c88aff', sky: ['#08040f', '#3a1a5c'], desc: 'Fight any modded boss' } };
 export const HUBSKY = ['#0a0618', '#6e2416'];
 export const ORDER = ['Bramblehound', 'Gloomcap', 'Rootstalker', 'Ripclaw', 'Gulper', 'Frostwraith', 'Rimehorn', 'Bladecrawler', 'FurnaceBrute', 'MothDuelist', 'Dustweaver', 'Starless'];
 export const PLACES = { Door1: [-105.25, 0, -38.31], Door2: [-74.94, 0, -83.23], Door3: [-27.1, 0, -108.67], Door4: [27.1, 0, -108.67], Door5: [74.94, 0, -83.23], Door6: [105.25, 0, -38.31], Trial: [-102.85, 0, 25.64], Stair: [102.85, 0, 25.64], Overdue: [78.77, 0, 70.93], Wrenna: [-56.99, 0.3, 58.99, -45], Brannoch: [-83.38, 0.3, 16.24, -80], Odalys: [60.99, 0.3, 56.99, 45], Pell: [14, 0.6, 58, -25], Spawn: [0, 1, 84] };
@@ -119,13 +120,15 @@ export const DAILY = [q('Defeat 40 creatures', 'kill', 40), q('Land 15 critical 
 export const SUDDEN = [{ text: 'Defeat 5 creatures in 25 seconds', kind: 'kill', n: 5, time: 25 }, { text: 'Land 3 critical hits in 20 seconds', kind: 'crit', n: 3, time: 20 }, { text: 'Use 4 powers in 25 seconds', kind: 'power', n: 4, time: 25 }];
 export const STATS = [['Might', 'Weapon and power damage'], ['Vigor', 'Health and healing'], ['Swift', 'Speed and critical chance'], ['Focus', 'Oil, kindling and kin damage']];
 export const need = l => Math.floor(45 + 26 * l ** 1.8), foeHp = l => Math.floor((38 + 15 * l ** 1.52) * (1 + (l / 30) ** 1.7)), foeDmg = l => 7 + 1.75 * l ** 1.27, foeXp = l => 9 + 3.1 * l ** 1.28, foeGlint = l => 5 + 1.6 * l ** 1.18;
-export const maxHp = S => Math.floor((110 + S.level * 9 + S.stats.Vigor * 13) * (1 + rel(S, 'hp'))), maxOil = S => Math.floor((80 + S.level * 1.5 + S.stats.Focus * 2.5) * (1 + rel(S, 'oil'))), speed = S => Math.min(30, 20 + S.stats.Swift * .09) * (1 + rel(S, 'spd')), crit = S => Math.min(.65, .06 + S.stats.Swift * .004 + rel(S, 'crit'));
+export const maxHp = S => 1 + Math.floor((110 + S.level * 9 + S.stats.Vigor * 13) * (1 + rel(S, 'hp'))), maxOil = S => Math.floor((80 + S.level * 1.5 + S.stats.Focus * 2.5) * (1 + rel(S, 'oil'))), speed = S => Math.min(30, 20 + S.stats.Swift * .09) * (1 + rel(S, 'spd')), crit = S => Math.min(.65, .06 + S.stats.Swift * .004 + rel(S, 'crit'));
+// what the mods add: numbers for rel(), and whether a modded thing may be used
+export const modk = { m: {}, kinCap: 0, on: () => false }, off = o => !!o?.mod && !modk.on(o.mod), base = k => FOES[k]?.base || k;
 export const live = { S: null }, wPower = (n, l) => (WEAPONS[n].grow ? (14 + (live.S?.level || 1) * 4.4) * WEAPONS[n].grow : WEAPONS[n].power) * (1 + .13 * l), damage = S => (wPower(S.weapon, S.weapons[S.weapon]) + 5) * (1 + S.stats.Might * .028) * (1 + S.level * .012) * (1 + (S.rank - 1) * .1) * (1 + rel(S, 'dmg'));
 // a colour for every follower: the ones that walk with you never share one
 const HUES = ['#ff3b3b', '#3ba7ff', '#4dff6a', '#ffd23b', '#b45bff', '#ff7a1f', '#2ff3e0', '#ff5ad1', '#f4f4ff', '#a4ff2e', '#5a6bff', '#ff9fb0', '#1fd191', '#ffb98a', '#8fd8ff', '#c9a2ff'];
 export const tints = S => { const T = {}, used = new Set(), K = Object.keys(S.kin), n = HUES.length; for (const k of K) if (S.kin[k].out > 0) { let i = K.indexOf(k) % n, g = 0; while (used.has(i) && g++ < n) i = (i + 5) % n; used.add(i); T[k] = HUES[i]; } K.forEach((k, i) => { T[k] ||= HUES[i % n]; }); return T; };
 export const kinPower = (S, k) => { const q = S.kin[k], d = FOES[k]; return Math.round(damage(S) * (1 + rel(S, 'kin')) * (d.style === 'boss' ? .55 : .22) * d.dmg * (1 + q.lvl * .02) * (1 + (q.n - 1) * .12) * (1 + S.stats.Focus * .007) * d.hp ** .12); };
-export const forgeCost = (n, l) => Math.floor((60 + WEAPONS[n].power * 9) * 1.35 ** l), kinCap = S => Math.min(9, 2 + S.rank + Math.floor(S.level / 20));
+export const forgeCost = (n, l) => Math.floor((60 + WEAPONS[n].power * 9) * 1.35 ** l), kinCap = S => Math.max(0, Math.min(S.rank > 6 ? 10 : 9, 2 + S.rank + Math.floor(S.level / 20)) + modk.kinCap);
 export const comma = n => Math.floor(n).toString().replace(/\B(?=(\d{3})+$)/g, ',');
 
 // how each creature sounds: pitch of its cry
@@ -205,7 +208,7 @@ export const RELICS = {
   feather: { area: 5, chest: 1, name: 'Falling Feather', desc: 'You run 14% faster, +4% critical chance.', m: {'spd': 0.14, 'crit': 0.04} },
   prism: { area: 5, chest: 4, name: 'Prism Lens', desc: '+20% XP and glint.', m: {'xp': 0.2, 'glint': 0.2} },
   starcrown: { area: 5, chest: 'boss', name: 'Star Crown', desc: '+18% damage, health and power damage.', m: {'dmg': 0.18, 'hp': 0.18, 'pow': 0.18} } };
-export const rel = (S, k) => (S.worn || []).reduce((a, id) => a + (RELICS[id]?.m[k] || 0), 0) + arm(S, k);
+export const rel = (S, k) => { const v = (S.worn || []).reduce((a, id) => a + (RELICS[id]?.m[k] || 0), 0) + arm(S, k) + (modk.m[k] || 0); return k === 'guard' || k === 'cd' ? Math.min(.9, v) : Math.max(-.97, v); };
 // ---- armor: four places to wear it, nine sets. Two pieces of a set wake half its power, four wake all of it.
 export const SLOTS = { helm: 'Helm', chest: 'Chest', gloves: 'Gloves', boots: 'Boots' };
 export const ARMOR = {
@@ -222,6 +225,7 @@ const PIECE = { helm: ['pow', .012], chest: ['hp', .03], gloves: ['dmg', .014], 
 export const armorBonus = (set, slot, l) => { const t = ARMOR[set].tier, k = 1 + l * .12, [s, v] = PIECE[slot]; return { guard: .004 + t * .0035 * k, [s]: v * (1 + t * .45) * k }; };
 export const armorCost = (id, l) => Math.floor((140 + ARMOR[id.split('.')[0]].tier ** 2 * 190) * 1.42 ** l);
 export const setCount = S => { const n = {}; for (const k in SLOTS) { const s = S.wear?.[k]; if (s) n[s] = (n[s] || 0) + 1; } return n; };
+export const fresh = () => { armK = '-'; };
 let armK = '', armV = {}; function arm(S, k) { const w = S.wear; if (!w) return 0; const key = Object.keys(SLOTS).map(s => (w[s] || '') + (S.armor[w[s] + '.' + s] || 0)).join(); if (key !== armK) { armK = key; armV = {}; for (const s in SLOTS) if (w[s]) { const b = armorBonus(w[s], s, S.armor[w[s] + '.' + s] || 0); for (const q in b) armV[q] = (armV[q] || 0) + b[q]; } const n = setCount(S); for (const s in n) { const f = n[s] > 3 ? 1 : n[s] > 1 ? .5 : 0; for (const q in ARMOR[s].m) armV[q] = (armV[q] || 0) + ARMOR[s].m[q] * f; } armV.guard = Math.min(.45, armV.guard || 0); } return armV[k] || 0; }
 export const stat = m => Object.entries(m).filter(([, v]) => v).map(([k, v]) => `${{ guard: 'damage taken -', hp: 'health +', dmg: 'damage +', pow: 'power damage +', spd: 'speed +' }[k]}${(v * 100).toFixed(v < .1 ? 1 : 0)}%`).join(', ');
 // ---- gates: they open anywhere, for a while

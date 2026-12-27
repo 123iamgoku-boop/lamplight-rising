@@ -9,9 +9,16 @@ export const col = c => new T.Color(typeof c === 'string' ? c : `rgb(${c})`);
 export const U = {
   sun: { value: V(.42, .72, .55).normalize() }, sunC: { value: col('#c9d2ff') }, amb: { value: col('#5a4a66') }, rim: { value: col('#ff7a3a') },
   fogC: { value: col('#2a1014') }, fogD: { value: .006 }, time: { value: 0 },
+  // surface texture, sky colour for reflections, the mirror picture and its matrix, and switches for the costly parts
+  mA: { value: null }, skA: { value: col('#0a0618') }, mR: { value: null }, rM: { value: new T.Matrix4() }, refl: { value: 0 }, hq: { value: 1 }, vol: { value: 1 }, oa: { value: 0 },
   lp: { value: [V(), V(), V()] }, lc: { value: [col('#000'), col('#000'), col('#000')] }, lr: { value: [1, 1, 1] },
 };
-const HEAD = `uniform vec3 sun,sunC,amb,rim,fogC,lp[3],lc[3];uniform float fogD,time,lr[3];`;
+const HEAD = `uniform vec3 sun,sunC,amb,rim,fogC,skA,lp[3],lc[3];uniform float fogD,time,lr[3],refl,hq,vol,oa;uniform sampler2D mA,mR;uniform mat4 rM;`;
+// ---- one tiling surface texture made here, not downloaded: r height, g and b slope, a roughness (worn plates, cracks, grain)
+{ const n = 256, H0 = new Float32Array(n * n), h = (x, y, s) => { const v = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); }, sm = t => t * t * (3 - 2 * t), vn = (x, y, c, s) => { const i = Math.floor(x), j = Math.floor(y), a = sm(x - i), b = sm(y - j), q = (p, r) => h((p % c + c) % c, (r % c + c) % c, s); return lerp(lerp(q(i, j), q(i + 1, j), a), lerp(q(i, j + 1), q(i + 1, j + 1), a), b); };
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const u = x / n, v = y / n; let f = 0, a = .5; for (let o = 0; o < 5; o++) { const c = 4 << o; f += vn(u * c, v * c, c, o) * a; a *= .5; } let d1 = 9, d2 = 9; const c = 6, wx = u * c + (f - .5) * .5, wy = v * c + (f - .5) * .5, I = Math.floor(wx), K = Math.floor(wy); for (let p = -1; p < 2; p++) for (let q = -1; q < 2; q++) { const X = ((I + p) % c + c) % c, Y = ((K + q) % c + c) % c, dx = I + p + h(X, Y, 9) - wx, dy = K + q + h(X, Y, 11) - wy, d = Math.hypot(dx, dy); if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; } const crack = Math.min(1, (d2 - d1) * 7), sc = Math.max(0, vn(u * 64 + v * 6, v * 6, 64, 21) - .82) * 2; H0[y * n + x] = clamp(f * .72 + crack * .3 - sc * .35, 0, 1); }
+  const D = new Uint8Array(n * n * 4), at = (x, y) => H0[((y + n) % n) * n + (x + n) % n]; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = (y * n + x) * 4, v = at(x, y); D[i] = v * 255; D[i + 1] = clamp(128 - (at(x + 1, y) - at(x - 1, y)) * 520, 0, 255); D[i + 2] = clamp(128 - (at(x, y + 1) - at(x, y - 1)) * 520, 0, 255); D[i + 3] = clamp(.92 - v * .62 + (h(x, y, 3) - .5) * .12, .1, 1) * 255; }
+  const t = new T.DataTexture(D, n, n, T.RGBAFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; U.mA.value = t; const z = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); z.needsUpdate = true; U.mR.value = U.none = z; }
 export const FOG = `float fogOf(vec3 p){float d=distance(p,cameraPosition);return 1.-exp(-pow(d*fogD,1.5));}`;
 const VERT = `attribute vec3 color;attribute float aG;
 #ifdef BURST
@@ -34,15 +41,38 @@ p=(instanceMatrix*vec4(p,1.)).xyz;n=mat3(instanceMatrix)*n;
 #endif
 vec4 w=modelMatrix*vec4(p,1.);vP=w.xyz;vN=mat3(modelMatrix)*n;gl_Position=projectionMatrix*viewMatrix*w;}`;
 const FRAG = HEAD + `varying vec3 vC,vN,vP,vO;varying float vG,vA;uniform vec3 flash,glo;uniform float bs,charge;uniform float flashA,spirit,alpha,gls,rg;` + FOG + `
-void main(){vec3 N=normalize(vN),W=normalize(cameraPosition-vP),C=vC;float G=vG;
+// light on real surfaces: rough and smooth, metal and not (GGX), with the sky as its mirror
+vec3 envOf(vec3 r,float ro){vec3 e=mix(fogC*.45,fogC*1.25+.02,smoothstep(-.4,.04,r.y));e=mix(e,skA*1.7+amb*.16+fogC*.25,smoothstep(.03,.7,r.y));e+=sunC*pow(max(dot(r,sun),0.),mix(70.,5.,ro))*(1.15-ro);return mix(e,amb*.55+fogC*.35,ro*.55);}
+void main(){vec3 N=normalize(vN),Ng=N,W=normalize(cameraPosition-vP),C=vC;float G=vG,ro=.7,me=0.,ink=step(dot(vC,vC),.0022);
 if(spirit>.5){float l=dot(C,vec3(.3,.59,.11));if(dot(C,C)<.0022)C=glo*.03;else if(G>.5)C=mix(glo,vec3(1.),.4*l);else C=mix(mix(glo*.045+.01,glo*.44+.035,smoothstep(.12,.98,l)),C*(glo*.55+.06),.28);}
-float d=dot(N,sun),b=smoothstep(-.12,-.02,d)*.42+smoothstep(.38,.48,d)*.58;
-vec3 c=C*(amb*(.8+.45*N.y)+sunC*b);
-float sp=smoothstep(.30,.36,pow(max(dot(N,normalize(sun+W)),0.),26.));c+=(C*.6+.08)*sp*b*(1.-min(G,1.));if(G>.5&&G<1.5&&dot(C,C)>.01)c*=1.+.12*sin(time*3.2+vP.y*1.4+vP.x);float r=pow(1.-max(dot(N,W),0.),3.2);c+=rim*r*(.32+.3*N.y);
+if(hq>.5&&G<.5&&ink<.5){vec3 A=abs(N);
+#ifdef BURST
+vec3 Q=vO*bs*.16;float am=.42;
+#else
+vec3 Q=vP*.055;float am=.5;
+#endif
+vec4 t;vec3 bn;if(A.y>A.x&&A.y>A.z){t=texture2D(mA,Q.xz);bn=vec3(t.y-.5,0.,t.z-.5);}else if(A.x>A.z){t=texture2D(mA,Q.zy);bn=vec3(0.,t.z-.5,t.y-.5);}else{t=texture2D(mA,Q.xy);bn=vec3(t.y-.5,t.z-.5,0.);}
+float mx=max(C.r,max(C.g,C.b)),st=mx>0.?(mx-min(C.r,min(C.g,C.b)))/mx:0.;
+#ifdef BURST
+me=smoothstep(.42,.12,st)*smoothstep(.1,.4,mx)*.85;ro=clamp(t.w*mix(.95,.62,me),.14,1.);C*=mix(.74+.5*t.x,.82+.34*t.x,me);
+#else
+ro=clamp(t.w*1.05,.2,1.);C*=.7+.58*t.x;
+#endif
+N=normalize(N+bn*am);}
+float d=dot(N,sun),b=smoothstep(-.12,-.02,d)*.42+smoothstep(.38,.48,d)*.58;b=mix(b,clamp(d*.75+.25,0.,1.),.3*hq);
+vec3 c=C*(amb*(.8+.45*N.y)+sunC*b)*(1.-me*.38);
+if(hq>.5&&ink<.5){vec3 F0=mix(vec3(.045),C,me),h=normalize(sun+W);float nv=max(dot(N,W),.04),nl=max(d,0.),nh=max(dot(N,h),0.),a2=ro*ro*ro*ro,q=nh*nh*(a2-1.)+1.;vec3 F=F0+(1.-F0)*pow(1.-max(dot(h,W),0.),5.);c+=min(sunC*F*(a2/(3.1416*q*q))*nl/(4.*mix(nl*nv,.5*(nl+nv),ro*.6)+.02),vec3(1.6))*min(b*2.,1.)*(1.-min(G,1.));
+vec3 Fe=F0+(max(vec3(1.-ro),F0)-F0)*pow(1.-nv,5.);c+=envOf(reflect(-W,N),ro)*Fe*(1.-min(G,1.))*(.55+.75*me);}
+else{float sp=smoothstep(.30,.36,pow(max(dot(N,normalize(sun+W)),0.),26.));c+=(C*.6+.08)*sp*b*(1.-min(G,1.));}
+if(G>.5&&G<1.5&&dot(C,C)>.01)c*=1.+.12*sin(time*3.2+vP.y*1.4+vP.x);float r=pow(1.-max(dot(N,W),0.),3.2);c+=rim*r*(.32+.3*N.y);
 for(int i=0;i<3;i++){vec3 L=lp[i]-vP;float D=length(L),a=max(0.,1.-D/lr[i]);c+=(C*.75+.10)*lc[i]*a*a*(.35+.65*max(dot(N,L/max(D,.01)),0.))*2.2;}
+// the floor is a mirror where it is worn smooth or wet
+#ifndef BURST
+if(refl>.01&&Ng.y>.93&&vP.y>-.5&&vP.y<1.1&&G<.6){vec4 p=rM*vec4(vP,1.);float w=smoothstep(.42,.6,texture2D(mA,vP.xz*.0085).x),k=refl*(.16+.62*w)*(.3+.7*pow(1.-max(dot(Ng,W),0.),1.6));vec2 uv=p.xy/p.w+(N.xz-Ng.xz)*mix(.07,.02,w);c=mix(c*(1.-.28*w*refl),texture2D(mR,uv).rgb+C*.06,clamp(k,0.,.85));}
+#endif
 
 #ifdef BURST
-vec3 Rr=reflect(-W,N);float hb=smoothstep(.06,.11,Rr.y)*(1.-smoothstep(.27,.33,Rr.y))*.5+smoothstep(.6,.66,Rr.y)*.42;if(dot(C,C)>.0022){c+=(C*.9+.03)*(sunC*.75+amb*.35)*hb*gls;c+=glo*pow(1.-max(dot(N,W),0.),2.4)*rg;}
+vec3 Rr=reflect(-W,N);float hb=smoothstep(.06,.11,Rr.y)*(1.-smoothstep(.27,.33,Rr.y))*.5+smoothstep(.6,.66,Rr.y)*.42;if(dot(C,C)>.0022){c+=(C*.9+.03)*(sunC*.75+amb*.35)*hb*gls*(1.-.45*hq);c+=glo*pow(1.-max(dot(N,W),0.),2.4)*rg;}
 #endif
 c=mix(c,C*1.28+.05*step(.01,dot(C,C)),min(G,1.));
 #ifdef BURST
@@ -50,7 +80,10 @@ if(G<.5&&dot(C,C)>.0022){vec3 o=vO*bs;float lm=max(C.r,max(C.g,C.b)),dk=smoothst
 float ve=smoothstep(.075,.0,abs(n))*(.35+.65*smoothstep(-.3,1.,sin(o.y*.9-time*2.2)));c+=glo*ve*dk*(.75+charge*1.6);c+=glo*dk*.10*(.5+.5*sin(n*3.+time));
 vec3 sg=floor(o*4.5);float h=fract(sin(dot(sg,vec3(12.9,78.2,37.7)))*43758.5);c+=(glo*.5+.5)*step(.965,h)*dk*smoothstep(.36,.1,length(fract(o*4.5)-.5))*(.5+.5*sin(time*3.+h*900.))*1.3;}
 #endif
-float f=fogOf(vP);c=mix(c,fogC,f*(1.-G*.55));c=mix(c,flash,flashA);gl_FragColor=vec4(c,alpha);}`;
+float f=fogOf(vP);c=mix(c,fogC,f*(1.-G*.55));
+// light hanging in the air around every spell, blast and lamp
+if(vol>.01){vec3 rd=vP-cameraPosition;float len=length(rd);rd/=len;for(int i=0;i<3;i++){vec3 q=cameraPosition-lp[i];float bb=dot(rd,q),s=1./sqrt(max(dot(q,q)-bb*bb,1.5)),l=s*(atan((len+bb)*s)-atan(bb*s));c+=min(lc[i],vec3(3.))*l*vol*min(lr[i]*.017,.55);}}
+c=mix(c,flash,flashA);gl_FragColor=vec4(c,mix(alpha,clamp(G,0.,1.)*alpha,step(.999,alpha)*(1.-oa)));}`;
 export function solid(o = {}) {
   return new T.ShaderMaterial({
     vertexShader: VERT, fragmentShader: FRAG, defines: { ...(o.burst ? { BURST: 1 } : {}), ...(o.inst ? { INST: 1 } : {}), ...(o.instm ? { INSTM: 1 } : {}) }, transparent: !!o.transparent, depthWrite: !o.transparent, side: o.side ?? T.FrontSide,
@@ -91,40 +124,52 @@ export const sky = new T.Mesh(new T.SphereGeometry(900, 24, 16), new T.ShaderMat
   fragmentShader: `varying vec3 d;uniform vec3 a,b;uniform float stars,time;float h(vec3 p){return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*43758.5);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i.xyy),h(i.xyy+vec3(1,0,0)),f.x),mix(h(i.xyy+vec3(0,1,1)),h(i.xyy+1.),f.x),f.y);}
 void main(){vec3 n=normalize(d);float y=n.y;vec3 c=mix(b,a,smoothstep(-.02,.55,y));vec2 u=n.xz/(abs(y)+.25)*2.2+time*.012;float k=ns(u)*.5+ns(u*2.1)*.3+ns(u*4.3)*.2;c=mix(c,b*1.25,smoothstep(.48,.8,k)*smoothstep(.75,.05,y)*.55);
-vec3 g=floor(n*150.);float s=h(g);c+=step(.9965,s)*stars*smoothstep(.02,.4,y)*(.5+.5*sin(time*2.+s*900.));gl_FragColor=vec4(c,1.);}`
+vec3 g=floor(n*150.);float s=h(g);c+=step(.9965,s)*stars*smoothstep(.02,.4,y)*(.5+.5*sin(time*2.+s*900.));gl_FragColor=vec4(c,-1.);}`
 })); sky.renderOrder = -10; sky.frustumCulled = false;
 
 // ---- renderer and the post chain
 export const canvas = document.getElementById('view');
 export const R = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!globalThis.TESTING });
 R.outputColorSpace = T.LinearSRGBColorSpace; R.autoClear = true;
-export const scene = new T.Scene(), cam = new T.PerspectiveCamera(66, 1, .3, 2200); scene.add(sky);
-export const fxU = { bloom: { value: .9 }, sat: { value: 1.12 }, con: { value: 1.08 }, bri: { value: 0 }, tint: { value: col('#fff') }, zoom: { value: 0 }, white: { value: 0 }, whiteC: { value: col('#fff') }, vig: { value: .85 }, bw: { value: 0 }, sw: { value: [0, 1, 2].map(() => new T.Vector4(0, 0, 0, 0)) }, asp: { value: 1 }, lines: { value: 0 }, ft: { value: 0 } };
+export const scene = new T.Scene(), cam = new T.PerspectiveCamera(66, 1, .3, 2200); scene.add(sky); cam.layers.enable(1);   // layer 1: small things the floor does not bother to reflect
+export const fxU = { bloom: { value: .9 }, sat: { value: 1.2 }, con: { value: 1.17 }, bri: { value: 0 }, tint: { value: col('#fff') }, zoom: { value: 0 }, white: { value: 0 }, whiteC: { value: col('#fff') }, vig: { value: .85 }, bw: { value: 0 }, sw: { value: [0, 1, 2].map(() => new T.Vector4(0, 0, 0, 0)) }, asp: { value: 1 }, lines: { value: 0 }, ft: { value: 0 }, shaft: { value: 0 }, grain: { value: .013 }, lo: { value: col('#000') }, hi: { value: col('#000') } };
 const quad = new T.Mesh(new T.PlaneGeometry(2, 2)), qs = new T.Scene(), qc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); qs.add(quad); quad.frustumCulled = false;
 const pass = (f, u) => new T.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: u, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'varying vec2 u;' + f });
-const mB = pass('uniform sampler2D t;uniform vec2 px;void main(){vec3 c=vec3(0.);for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,mod(float(i),2.)*2.-1.)*px;c+=min(texture2D(t,u+o).rgb,vec3(2.));}c*=.25;float m=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(.72,1.15,m),1.);}', { t: { value: null }, px: { value: new T.Vector2() } });
+const mB = pass('uniform sampler2D t;uniform vec2 px;void main(){vec4 c=vec4(0.);for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,mod(float(i),2.)*2.-1.)*px;c+=min(texture2D(t,u+o),vec4(2.));}c*=.25;float m=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c.rgb*max(smoothstep(.72,1.15,m),clamp(c.a,0.,1.)*.62*smoothstep(.18,.6,m)),1.);}', { t: { value: null }, px: { value: new T.Vector2() } });
 const mG = pass('uniform sampler2D t;uniform vec2 d;void main(){vec3 c=texture2D(t,u).rgb*.227;c+=(texture2D(t,u+d*1.385).rgb+texture2D(t,u-d*1.385).rgb)*.316;c+=(texture2D(t,u+d*3.231).rgb+texture2D(t,u-d*3.231).rgb)*.0703;gl_FragColor=vec4(c,1.);}', { t: { value: null }, d: { value: new T.Vector2() } });
-const mC = pass(`uniform sampler2D t,b1,b2;uniform float bloom,sat,con,bri,zoom,white,vig,bw,asp,lines,ft;uniform vec4 sw[3];uniform vec3 tint,whiteC;void main(){vec2 X=u;for(int i=0;i<3;i++){vec4 S=sw[i];if(S.w>.0005){vec2 d=(u-S.xy)*vec2(asp,1.);float r=length(d),k=(r-S.z)*(9./(.35+S.z));X-=d/max(r,.001)/vec2(asp,1.)*exp(-k*k)*S.w;}}vec2 q=X-.5;vec3 c;
+// sun shafts: what is open sky, smeared away from the sun
+const mS = pass('uniform sampler2D t;uniform vec2 s;uniform float k;void main(){vec2 p=u,d=(s-u)/22.*k;float w=1.,j=fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.2)))*43758.5);vec3 c=vec3(0.);p+=d*j;for(int i=0;i<22;i++){vec4 q=texture2D(t,clamp(p,.002,.998));c+=min(q.rgb,vec3(1.2))*step(q.a,-.35)*w;w*=.94;p+=d;}gl_FragColor=vec4(c/13.,1.);}', { t: { value: null }, s: { value: new T.Vector2(.5, 1.4) }, k: { value: 1 } });
+const mC = pass(`uniform sampler2D t,b1,b2,b3,sh;uniform float shaft,grain;uniform vec3 lo,hi;uniform float bloom,sat,con,bri,zoom,white,vig,bw,asp,lines,ft;uniform vec4 sw[3];uniform vec3 tint,whiteC;void main(){vec2 X=u;for(int i=0;i<3;i++){vec4 S=sw[i];if(S.w>.0005){vec2 d=(u-S.xy)*vec2(asp,1.);float r=length(d),k=(r-S.z)*(9./(.35+S.z));X-=d/max(r,.001)/vec2(asp,1.)*exp(-k*k)*S.w;}}vec2 q=X-.5;vec3 c;
 if(zoom>.002){c=vec3(0.);for(int i=0;i<7;i++){float k=float(i)/6.;vec2 v=.5+q*(1.-zoom*k);c+=vec3(texture2D(t,v+q*zoom*.12).r,texture2D(t,v).g,texture2D(t,v-q*zoom*.12).b);}c/=7.;}else c=texture2D(t,X).rgb;
-vec3 B=(texture2D(b1,u).rgb*.75+texture2D(b2,u).rgb*.95)*bloom;B/=1.+1.5*max(B.r,max(B.g,B.b));c+=B;float M=max(c.r,max(c.g,c.b));if(M>1.)c=mix(c/M,vec3(1.),clamp((M-1.25)*.17,0.,.42));float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,sat);c=(c-.5)*con+.5+bri;c*=tint;
+c+=texture2D(sh,u).rgb*shaft;vec3 B=(texture2D(b1,u).rgb*.72+texture2D(b2,u).rgb*.8+texture2D(b3,u).rgb*.75)*bloom;B/=1.+1.5*max(B.r,max(B.g,B.b));c+=B;float M=max(c.r,max(c.g,c.b));if(M>1.)c=mix(c/M,vec3(1.),clamp((M-1.25)*.17,0.,.42));{vec3 x=max(c,0.)*.82;c=mix(c,(x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),.5);c=max(c-.012,0.);}
+float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,sat);c=(c-.5)*con+.5+bri;c+=lo*(1.-smoothstep(0.,.5,l))*.5+hi*smoothstep(.35,1.,l)*.5;c*=tint;c+=(fract(sin(dot(gl_FragCoord.xy+fract(ft)*91.,vec2(12.9898,78.233)))*43758.5)-.5)*grain;
 if(bw>0.){float s=smoothstep(.30,.36,l);c=mix(c,mix(vec3(.02),tint,bw>1.5?1.-s:s),min(bw,1.));}
 if(lines>.01){float a=atan(q.y,q.x*asp)*22.,n=fract(sin(floor(a+floor(ft*20.)*3.7)*12.989)*43758.5);c=mix(c,vec3(1.,.97,.9),smoothstep(.72,.95,n)*smoothstep(.30,.72,length(q*vec2(min(asp,1.),1.)))*lines*(1.-abs(fract(a)-.5)*2.));}
-c*=1.-dot(q,q)*vig;c=mix(c,whiteC,white);gl_FragColor=vec4(c,1.);}`, { t: { value: null }, b1: { value: null }, b2: { value: null }, ...fxU });
-let rt, h1, h2, q1, q2, scale = 1; export let W = 1, H = 1;
-export const view = { ratio: Math.min(devicePixelRatio || 1, 1.7), low: false };
+c*=1.-dot(q,q)*vig;c=mix(c,whiteC,white);gl_FragColor=vec4(c,1.);}`, { t: { value: null }, b1: { value: null }, b2: { value: null }, b3: { value: null }, sh: { value: null }, ...fxU });
+let rt, h1, h2, q1, q2, e1, e2, s1, s2, mr, tick = 0, scale = 1; export let W = 1, H = 1;
+export const view = { ratio: Math.min(devicePixelRatio || 1, 1.7), low: false, mirror: true, pin: '' };
 export function resize() {
   W = innerWidth; H = innerHeight; const r = view.ratio; R.setPixelRatio(r); R.setSize(W, H, false);
-  const w = Math.max(2, W * r | 0), h = Math.max(2, H * r | 0); [rt, h1, h2, q1, q2].forEach(x => x?.dispose());
+  const w = Math.max(2, W * r | 0), h = Math.max(2, H * r | 0); [rt, h1, h2, q1, q2, e1, e2, s1, s2, mr].forEach(x => x?.dispose()); U.hq.value = view.low ? 0 : 1; U.vol.value = view.low ? .5 : 1;
   const mk = (d, o = {}) => new T.WebGLRenderTarget(Math.max(1, w / d | 0), Math.max(1, h / d | 0), { type: T.HalfFloatType, depthBuffer: false, ...o });
-  rt = mk(1, { depthBuffer: true, samples: view.low ? 0 : 4 }); h1 = mk(4); h2 = mk(4); q1 = mk(10); q2 = mk(10); cam.aspect = W / H; fxU.asp.value = W / H; cam.updateProjectionMatrix();
+  rt = mk(1, { depthBuffer: true, samples: view.low ? 0 : 4 }); h1 = mk(4); h2 = mk(4); q1 = mk(10); q2 = mk(10); e1 = mk(26); e2 = mk(26); s1 = mk(6); s2 = mk(6); mr = view.low || !view.mirror ? null : mk(2.6, { depthBuffer: true, generateMipmaps: false }); U.mR.value = mr ? mr.texture : U.none; cam.aspect = W / H; fxU.asp.value = W / H; cam.updateProjectionMatrix();
 }
 const blit = (m, to) => { quad.material = m; R.setRenderTarget(to); R.render(qs, qc); };
 const blur = (a, b) => { const w = a.width, h = a.height; mG.uniforms.t.value = a.texture; mG.uniforms.d.value.set(1 / w, 0); blit(mG, b); mG.uniforms.t.value = b.texture; mG.uniforms.d.value.set(0, 1 / h); blit(mG, a); };
+// the world seen from below the floor: drawn small, every second frame, only where there is a flat floor to see it in
+const mc = new T.PerspectiveCamera(), pl = new T.Plane(), cp = new T.Vector4(), qv = new T.Vector4(), n0 = V(0, 1, 0), v1 = V(), v2 = V(), v3 = V(), FY = .34;
+function mirror() {
+  const e = cam.matrixWorld.elements, p = v1.set(e[12], e[13], e[14]); if (p.y < FY + .5) return false; mc.position.set(p.x, 2 * FY - p.y, p.z); v2.set(-e[8], -e[9], -e[10]); v2.y *= -1; v3.copy(mc.position).add(v2); mc.up.set(e[4], e[5], e[6]).reflect(n0); mc.up.y *= 1; mc.lookAt(v3); mc.near = cam.near; mc.far = cam.far; mc.updateMatrixWorld(); mc.projectionMatrix.copy(cam.projectionMatrix);
+  U.rM.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(mc.projectionMatrix).multiply(mc.matrixWorldInverse);
+  pl.set(n0, -FY).applyMatrix4(mc.matrixWorldInverse); cp.set(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant); const M = mc.projectionMatrix, m = M.elements; qv.set((Math.sign(cp.x) + m[8]) / m[0], (Math.sign(cp.y) + m[9]) / m[5], -1, (1 + m[10]) / m[14]); cp.multiplyScalar(2 / cp.dot(qv)); m[2] = cp.x; m[6] = cp.y; m[10] = cp.z + 1; m[14] = cp.w; mc.projectionMatrixInverse.copy(M).invert();
+  const r = U.refl.value, hq = U.hq.value, vo = U.vol.value; U.refl.value = 0; U.hq.value = 0; U.vol.value = 0; U.mR.value = U.none; R.setRenderTarget(mr); R.render(scene, mc); U.refl.value = r; U.hq.value = hq; U.vol.value = vo; U.mR.value = mr.texture; return true; }
+const sv = V();
 export function draw() {
-  R.setRenderTarget(rt); R.render(scene, cam);
+  tick++; if (mr && U.refl.value > .01 && tick % 2) mirror(); R.setRenderTarget(rt); R.render(scene, cam);
   mB.uniforms.t.value = rt.texture; mB.uniforms.px.value.set(1.5 / rt.width, 1.5 / rt.height); blit(mB, h1); blur(h1, h2); if (!view.low) blur(h1, h2);
-  mG.uniforms.t.value = h1.texture; mG.uniforms.d.value.set(1 / h1.width, 0); blit(mG, q1); blur(q1, q2); blur(q1, q2);
-  mC.uniforms.t.value = rt.texture; mC.uniforms.b1.value = h1.texture; mC.uniforms.b2.value = q1.texture; blit(mC, null);
+  mG.uniforms.t.value = h1.texture; mG.uniforms.d.value.set(1 / h1.width, 0); blit(mG, q1); blur(q1, q2); blur(q1, q2); mG.uniforms.t.value = q1.texture; mG.uniforms.d.value.set(1 / q1.width, 0); blit(mG, e1); blur(e1, e2); blur(e1, e2);
+  let sh = 0; if (!view.low) { const e = cam.matrixWorld.elements, f = -(e[8] * U.sun.value.x + e[9] * U.sun.value.y + e[10] * U.sun.value.z); if (f > .05) { sv.copy(cam.position).addScaledVector(U.sun.value, 400).project(cam); mS.uniforms.t.value = rt.texture; mS.uniforms.s.value.set(clamp(sv.x * .5 + .5, -1.5, 2.5), clamp(sv.y * .5 + .5, -1.5, 2.6)); mS.uniforms.k.value = .8; blit(mS, s1); blur(s1, s2); sh = Math.min(1, (f - .05) * 2.4) * .6 / (1 + 2.6 * (sky.material.uniforms.b.value.r * .4 + sky.material.uniforms.b.value.g * .5)); } }
+  fxU.shaft.value = sh; mC.uniforms.sh.value = s1.texture; mC.uniforms.t.value = rt.texture; mC.uniforms.b1.value = h1.texture; mC.uniforms.b2.value = q1.texture; mC.uniforms.b3.value = e1.texture; blit(mC, null);
 }
 // vertical lens for a given shot: portrait phones get a taller view so the sides are not cut off
 export const lens = f => cam.aspect >= 1 ? f : Math.min(100, 2 * Math.atan(Math.tan(f * Math.PI / 360) * lerp(1, 1.62, clamp((1 - cam.aspect) / .55, 0, 1))) * 180 / Math.PI);
