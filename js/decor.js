@@ -2,7 +2,7 @@
 // candles, and beams of light that hang in the air.
 import { T, V, U, scene, solid, col, view, clamp } from './core.js';
 import { Limb } from './forge.js';
-import { high, cur, areaAt, town } from './wild.js';
+import { high, cur, areaAt, town, ground } from './wild.js';
 import { G } from './game.js';
 import * as D from './data.js';
 const { sin, cos, PI, floor, abs, hypot } = Math, TAU = PI * 2, hs = (a, b = 0) => { const v = sin(a * 127.1 + b * 311.7) * 43758.5453; return v - floor(v); };
@@ -39,5 +39,6 @@ function land(p) { wipe(); const w = cur.w, f = U.fogC.value, tc = w ? w.tuft ||
   if (w?.rooms) { L.fern.count = 0; L.bloom.count = 0; } done(); }
 export function step(p) {
   if (!L) init(); if (view.low || G.run?.back) { if (key !== 'low') { key = 'low'; for (const k in L) L[k].visible = false; B.visible = false; } return; }
+  { const y = G.run?.wild ? -ground.base : 0; for (const k in L) L[k].position.y = y; B.position.y = y; }
   const wild = !!G.run?.wild, id = G.run && !wild ? G.place : wild ? 'land' + (cur.w?.k || 0) : 'Hub'; if (id !== key) { key = id; last.set(1e9, 0, 0); if (id === 'Hub') hub(); else if (!wild) hall(id, !!G.run.hall, G.run.def.color); }
   if (wild && hypot(p.x - last.x, p.z - last.z) > 12) { last.copy(p); land(p); } }
