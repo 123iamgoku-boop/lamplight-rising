@@ -10,6 +10,7 @@ import { Limb } from './forge.js';
 import { land, pois, local, cur, moveGrass, high, gy, ground, areaAt, bump, mood, LIM, COURT } from './wild.js';
 import * as Packs from './packs.js';
 import * as Folk from './folk.js';
+import * as Er from './errands.js';
 import { make as open, list, START } from './realms.js';
 import * as Gt from './gates.js';
 import * as Glory from './glory.js';
@@ -81,7 +82,7 @@ let burnT = 0; export function roamLimit(p, o) {
   if (r > LIM) { p.x *= LIM / r; p.z *= LIM / r; } if (r > 207) { const step = Math.hypot(p.x - o.x, p.z - o.z), steep = (x, z) => high(x, z) - high(o.x, o.z) > Math.max(.4, step * 1.5); if (step > .001 && steep(p.x, p.z)) { if (!steep(p.x, o.z)) p.z = o.z; else if (!steep(o.x, p.z)) p.x = o.x; else { p.x = o.x; p.z = o.z; } } bump(p); }
 }
 // ---- one tick of the wild
-const spawnAt = (kind, x, z, i, mult, o = {}) => { const f = foe(kind, V(x, 0, z), lvl(i) + (o.elite ? 1 : 0), mult, false); f.area = i; Object.assign(f, o); f.pos.y = gy(x, z); f.body.pos.copy(f.pos); f.body.g.position.copy(f.pos); if (o.elite) { f.max = f.hp = f.hp * 2.6; f.dmg *= 1.15; f.rad = 3; f.body.k = 1.5; f.body.h *= 1.5; } return f; };
+export const spawnAt = (kind, x, z, i, mult, o = {}) => { const f = foe(kind, V(x, 0, z), lvl(i) + (o.elite ? 1 : 0), mult, false); f.area = i; Object.assign(f, o); f.pos.y = gy(x, z); f.body.pos.copy(f.pos); f.body.g.position.copy(f.pos); if (o.elite) { f.max = f.hp = f.hp * 2.6; f.dmg *= 1.15; f.rad = 3; f.body.k = 1.5; f.body.h *= 1.5; } return f; };
 export function stepRoam(dt) {
   const w = W(), i = cur.w ? 5 + cur.w.k : areaAt(G.pos.x, G.pos.z) - 1, r = Math.hypot(G.pos.x, G.pos.z); if (!cur.w && r < 131) return goHome(); mood(G.pos, dt, G.t);
   if (G.off && !local().some(p => p.id === G.off && far(p) < 14)) G.off = null; if (!G.cine && !hopping && !ui.reading && G.t > (G.outT || 0)) for (const p of local()) if ((p.kind === 'gate' || p.kind === 'hdoor') && !G.off && far(p) < 6.5) { G.off = p.id; return use({ p }); }
@@ -110,4 +111,4 @@ export const tasks = i => { const w = W(), A = D.AREAS[i], n = (k, m) => pois.fi
 export const done = i => tasks(i).reduce((a, [, n, m]) => a + n / m, 0) / 6;
 function check(i) { const w = W(), A = D.AREAS[i]; if (w.done[A.id] || done(i) < 1) return; w.done[A.id] = 1; G.S.points += 6; G.S.pp += 1; const g = D.foeGlint(lvl(i)) * 90; glint(g); later(2.5, () => { speak('a_done'); say(A.name + ' complete', `+6 stat points, +1 power point, +${D.comma(g)} glint`, 'gold'); sfx('rankup'); }); }
 let stepT = 0; export const mountStep = dt => { if (!mount) return; mount.pos.copy(G.pos); mount.yaw = G.yaw; mount.set(hero.move > .1 || G.dashV ? 'walk' : 'idle'); mount.update(dt); if (hero.move > .1 && (stepT -= dt) < 0) { stepT = .33; sfx('gallop', 1.5, .3); } if (hero.move > .1 && Math.random() < dt * 14) F.puff(V(G.pos.x + rnd(-1, 1), .5, G.pos.z + rnd(-1, 1)), Math.random() < .5 ? '#ffb04a' : '#4a3a38', { K: Math.random() < .5 ? 0 : 1, s0: .4, s1: 1.6, l: .5, v: V(0, 2, 0) }); };
-export const pinPos = () => { let p = pois.find(q => q.id === W().pin); if (!p) return null; const a = p.w || 0, b = cur.w?.k || 0; if (a !== b) p = pois.find(q => q.kind === 'gate' && (b ? q.w === b : q.to === a)); else if (far(p) < 14) { if (p.kind !== 'gate' || p.id === W().pin) W().pin = ''; return null; } return !G.run && Math.hypot(G.pos.x, G.pos.z) < 150 ? [8, 0, 160] : [p.x, 0, p.z]; };
+export const pinPos = () => { if (W().pin?.startsWith('q:')) return Er.pin(); let p = pois.find(q => q.id === W().pin); if (!p) return null; const a = p.w || 0, b = cur.w?.k || 0; if (a !== b) p = pois.find(q => q.kind === 'gate' && (b ? q.w === b : q.to === a)); else if (far(p) < 14) { if (p.kind !== 'gate' || p.id === W().pin) W().pin = ''; return null; } return !G.run && Math.hypot(G.pos.x, G.pos.z) < 150 ? [8, 0, 160] : [p.x, 0, p.z]; };

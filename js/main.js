@@ -16,6 +16,7 @@ import { AIRS } from './halls.js';
 import { fxU } from './core.js';
 import * as MU from './modsui.js';
 import * as Folk from './folk.js';
+import * as Er from './errands.js';
 const K = Mods.K;
 import * as Wild from './wild.js';
 import * as Rm from './roam.js';
@@ -55,7 +56,7 @@ function folk() { for (const n of ['Pell', 'Brannoch', 'Wrenna', 'Odalys']) { co
 // ---- loop
 let last = 0, playing = false, slowT = 0, acc = 0, cnt = 0; const menu = { t: 0 };
 export function frame(dt) { dt *= K.time; F.soft.big = K.fx; if (Wild.ground.on) Wild.cull(cam.position); if (Wild.cur.w) Wild.cur.w.step(U.time.value);
-  U.time.value += dt; fx.hold = Math.max(0, fx.hold - dt); input(); if (playing) step(dt); if (dt > 0) Folk.step(dt, playing); stepFx(dt); for (const b of ALL) if (b.town) { b.g.visible = b.sh.visible = !G.run; if (!G.run) { if (!cine.on) { const x = G.pos.x - b.pos.x, z = G.pos.z - b.pos.z, near = playing && Math.hypot(x, z) < 20; if (near) b.yaw = Math.atan2(-x, -z); Folk.keeper(b, b.kind, near, dt); } b.update(dt); } } else if (!b.off) b.update(dt);
+  U.time.value += dt; fx.hold = Math.max(0, fx.hold - dt); input(); if (playing) step(dt); if (dt > 0) { Folk.step(dt, playing); if (playing) Er.step(dt); } stepFx(dt); for (const b of ALL) if (b.town) { b.g.visible = b.sh.visible = !G.run; if (!G.run) { if (!cine.on) { const x = G.pos.x - b.pos.x, z = G.pos.z - b.pos.z, near = playing && Math.hypot(x, z) < 20; if (near) b.yaw = Math.atan2(-x, -z); Folk.keeper(b, b.kind, near, dt); } b.update(dt); } } else if (!b.off) b.update(dt);
   if (!stepCine(dt)) { if (playing) camera(dt); else { menu.t += dt; const a = Math.sin(menu.t * .09) * .42; cam.position.set(Math.sin(a) * 128, 24 + Math.sin(menu.t * .13) * 5, Math.cos(a) * 128 - 6); cam.lookAt(0, cam.aspect < 1 ? 38 : 42, -30); cam.fov = lens(66); } }
   Decor.step(G.pos, dt); { const u = sky.material.uniforms, S0 = K.sky; U.refl.value += ((G.run?.wild ? (Wild.cur.w?.rooms ? .8 : 0) : 1) - U.refl.value) * Math.min(1, dt * 3); U.skA.value.copy(u.a.value); if (!cine.on || !fxU.graded) { fxU.graded = 1; const f = U.fogC.value, m = Math.max(f.r, f.g, f.b, .02); fxU.lo.value.setRGB((f.b - f.r) * .1 / m - .012, (f.g - m * .7) * .05 / m, (f.b * .6 + m * .4 - f.r * .4) * .11 / m); fxU.hi.value.setRGB(.05 + (f.r - m * .6) * .05 / m, .028, -.03 + (f.b - m * .6) * .05 / m); } }
   if (K.fov !== 1 && playing && !cine.on) cam.fov = Math.min(110, cam.fov * K.fov); if (K.calm) fx.shake = 0; if (K.sky) { const [a, b, f, z] = K.sky, u = sky.material.uniforms; u.a.value.copy(col(a)); u.b.value.copy(col(b)); u.stars.value = z; U.fogC.value.copy(col(b)).lerp(col(a), .35); U.fogD.value = .0021 + .0042 * f; }

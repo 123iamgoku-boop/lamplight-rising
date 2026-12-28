@@ -1,5 +1,6 @@
 // Every name and number worth tweaking.
 import * as X from './data2.js';
+import { WEAPONS3, RELICS3, KEEP3 } from './tasks.js';
 export const RANKS = [['Spark', 1, '#ff9646'], ['Flicker', 8, '#ffbe50'], ['Flame', 16, '#ff6e28'], ['Blaze', 26, '#ff3228'], ['Beacon', 38, '#50e6ff'], ['Dawn', 52, '#ffe28c'], ['Zenith', 64, '#ffffff'], ['Corona', 76, '#ff9a3a'], ['Solstice', 88, '#7affb0'], ['Eclipse', 100, '#a05aff'], ['Nova', 115, '#ff5ad8'], ['Starborn', 130, '#8ab8ff'], ['Celestial', 145, '#ffe8c0'], ['Everlight', 160, '#5affea'], ['Lightbringer', 180, '#ffd23a'], ['First Flame', 200, '#ff4a1a']].map(([name, level, color]) => ({ name, level, color }));
 export const POWERS = [
   { id: 'Gust', name: 'Gust Step', unlock: 1, oil: 6, cd: 2.2, mult: .8, range: 26, color: '#78f0ff', desc: 'Vanish through your enemies. Nothing can hit you mid-step.' },
@@ -279,4 +280,9 @@ export const HUNTS = X.HUNTS.map(([name, b0, color, land, , chest, head, reward,
 STORY.push(q('Reach the rank of Zenith', 'rankis', 7, 140000, 160000), q('Win one quest from an adventure pack', 'pack', 1, 60000, 60000), ...X.DOORS2.flatMap((D2, i) => [...(i === 0 ? [q('Walk through the White Door in the High Court', 'enter', 1, 60000, 60000, 'Door7')] : []), ...(i === 1 ? [q('Win 3 hunts in the Wilds', 'hunt', 3, 150000, 120000)] : []), ...(i === 3 ? [q('Beat a boss of the Far Lands', 'far', 1, 300000, 260000)] : []), q(`Defeat ${FOES[D2.boss].title}`, 'boss', 1, 160000 * (i + 1), 170000 * (i + 1), D2.boss)]));
 // halls of the high doors can also open behind a gate
 export const HIGHLANDS = X.DOORS2.map(d => [d.place, d.id]);
+// ---- what people give you, and who waits in the secret places
+export const key = X.key;
+for (const [n, from, a, , , size, , , , grow, speed, tier, words] of WEAPONS3) WEAPONS[n] = { power: 90, grow: +grow, speed: +speed, range: Math.round(WEAPONS[from].range * Math.max(1, +size.split(',')[1])), rank: 1, price: 0, tier, glow: a, desc: words, base: from };
+for (const [id, name, desc, m] of RELICS3) RELICS['q' + id] = { area: -1, name, desc, m: eff(m) };
+export const SECRETKINGS = KEEP3.map(([n, b0, c, chest, head, hp, dmg, speed, size, line, from]) => variant(X.key(n), n, b0, c, { chest, head, hp: +hp, dmg: +dmg, speed: +speed, size: +size, line, from }));
 
