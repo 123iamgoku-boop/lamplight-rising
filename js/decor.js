@@ -38,6 +38,6 @@ function land(p) { wipe(); const w = cur.w, f = U.fogC.value, tc = w ? w.tuft ||
   for (let i = -11; i <= 11; i++) for (let j = -11; j <= 11; j++) { if (i * i + j * j > 124) continue; const Z = 7.4, I = floor(p.x / Z) + i, J = floor(p.z / Z) + j, h = hs(I, J), q = hs(J, I + 5), x = (I + h) * Z, z = (J + q) * Z, y = high(x, z); if (!w && hypot(x, z) < 160) continue; if (abs(high(x + 1.5, z) - y) > 1.3 || w && y < -30) continue; const r = hs(I + 3, J + 7), s = .7 + r * .8; if (h < .34) put(L.pebble, x, y - .05, z, s, q * 6, undefined, .1); else if (h < .56) put(L.fern, x, y - .05, z, s * .9, q * 6); else if (h < .74) put(L.bloom, x, y - .05, z, s, q * 6); else if (h > .955) put(L.crystal, x, y - .1, z, .6 + r * 1.2, q * 6, undefined, (r - .5) * .5); }
   if (w?.rooms) { L.fern.count = 0; L.bloom.count = 0; } done(); }
 export function step(p) {
-  if (!L) init(); if (view.low) { if (key !== 'low') { key = 'low'; for (const k in L) L[k].visible = false; B.visible = false; } return; }
+  if (!L) init(); if (view.low || G.run?.back) { if (key !== 'low') { key = 'low'; for (const k in L) L[k].visible = false; B.visible = false; } return; }
   const wild = !!G.run?.wild, id = G.run && !wild ? G.place : wild ? 'land' + (cur.w?.k || 0) : 'Hub'; if (id !== key) { key = id; last.set(1e9, 0, 0); if (id === 'Hub') hub(); else if (!wild) hall(id, !!G.run.hall, G.run.def.color); }
   if (wild && hypot(p.x - last.x, p.z - last.z) > 12) { last.copy(p); land(p); } }
