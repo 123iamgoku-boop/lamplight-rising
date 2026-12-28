@@ -15,9 +15,10 @@ export const MODELS = {}, ALL = new Set();
 const spr = (c, v, i, g, w, z, dt) => { const f = 1 + 2 * dt * z * w, o = w * w, h = dt * o, d = 1 / (f + dt * h), x = (f * c[i] + dt * v[i] + dt * h * g) * d; v[i] = (v[i] + h * (g - c[i])) * d; c[i] = x; };
 const STIFF = { idle: 9, walk: 26, wind: 17, strike: 46, roar: 20, stun: 9, dead: 7, rise: 12 };
 const geo = (kind, l) => l[3];
-const shG = new T.CircleGeometry(1, 20).rotateX(-Math.PI / 2), shM = new T.MeshBasicMaterial({ color: 0, transparent: true, opacity: .5, depthWrite: false });
+const shG = new T.CircleGeometry(1, 20).rotateX(-Math.PI / 2); export const shM = new T.MeshBasicMaterial({ color: 0, transparent: true, opacity: .5, depthWrite: false });
 const rnG = new T.RingGeometry(.92, 1.12, 32).rotateX(-Math.PI / 2);
 const Z6 = [0, 0, 0, 0, 0, 0];
+const FUR = /Boar|Hound|Wol[fv]|Warg|Bear|Tiger|Lion|Cat|Panther|Lynx|Stag|Elk|Ram\b|Goat|Yak|Bison|Ox|Bull|Rat|Mole|Ape|Fox|Jackal|Hyena|Mammoth|Badger|Hare|Bat|Moth|Gull|Owl|Crow|Raven|Hawk|Beak|Roc|Harpy|Mane|Fang/i;
 export class Body {
   constructor(kind, o = {}) {
     const m = MODELS[kind] ||= forge(kind); this.kind = kind; this.k = o.scale || 1; this.h = m.h * this.k; this.boss = !!o.boss; this.spirit = !!o.spirit; this.g = new T.Group(); this.in = new T.Group(); this.g.add(this.in); this.mat = solid({ burst: true }); this.mat.uniforms.spirit.value = o.spirit ? 1 : 0; this.mat.uniforms.bsize.value = m.h; this.mat.uniforms.bs.value = 9 / m.h; this.glo = new T.Color(o.spirit ? o.tint || '#ffb04a' : GLOW[kind] || '#ffffff'); this.mat.uniforms.glo.value = this.glo; this.L = {}; this.rest = {};
@@ -25,7 +26,7 @@ export class Body {
     const pv = Object.fromEntries(m.l.map(l => [l[0], l[2]]));
     for (const l of m.l) { const q = l[1] ? pv[l[1]] : [0, 0, 0], x = this.L[l[0]]; x.position.set(l[2][0] - q[0], l[2][1] - q[1], l[2][2] - q[2]); this.rest[l[0]] = x.position.clone(); (l[1] ? this.L[l[1]] : this.in).add(x); }
     this.sh = new T.Mesh(shG, shM); this.sh.scale.setScalar((this.boss ? 9 : 2.2) * (o.boss ? 1 : this.k ** .5)); this.sh.renderOrder = 1; scene.add(this.sh); if (o.spirit) { this.mat.uniforms.rg.value = 1.15; const r = new T.Mesh(rnG, this.rm = new T.MeshBasicMaterial({ color: this.glo, transparent: true, opacity: .85, depthWrite: false })); r.position.y = .06; r.renderOrder = 2; this.sh.add(r); }
-    this.in.scale.setScalar(this.k); this.state = 'idle'; this.since = 0; this.t = Math.random() * 6; this.born = o.pop === false ? 9 : 0; this.pos = V(); this.yaw = 0; this.lift = 0; this.hit = 0; this.sp = {}; this.ph = Math.random() * 6; this.v = V(); this.old = V(); this.lean = [0, 0, 0, 0]; this.lv = [0, 0, 0, 0]; this.quad = !!(this.L.legFL && this.L.legBL); scene.add(this.g); ALL.add(this);
+    this.in.scale.setScalar(this.k); this.state = 'idle'; this.since = 0; this.t = Math.random() * 6; this.born = o.pop === false ? 9 : 0; this.pos = V(); this.yaw = 0; this.lift = 0; this.hit = 0; this.sp = {}; this.ph = Math.random() * 6; this.v = V(); this.old = V(); this.lean = [0, 0, 0, 0]; this.lv = [0, 0, 0, 0]; this.quad = !!(this.L.legFL && this.L.legBL); this.mat.uniforms.hide.value = this.L.armL && this.L.legL ? 0 : FUR.test(kind) ? 2 : 1; scene.add(this.g); ALL.add(this);
   }
   set(s) { if (this.state !== s) { this.state = s; this.since = 0; } }
   // whole-body part of an attack: leap, stomp, spin, breath, charge, dive, sweep, thrust, cast, roar

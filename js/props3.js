@@ -1,6 +1,6 @@
 // What grows and stands on the islands of the Great Sea.
 const { sin, cos, abs, PI, sqrt } = Math, TAU = PI * 2;
-const blob = (L, p, r, c, o) => L.ball(p, r, c, { n: 9, m: 6, flat: true, f: q => 1 + .16 * sin(q[0] * 7 + p[0]) * cos(q[2] * 6 + p[1]), ...o }), ring = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n * TAU));
+const lush = c => { const v = parseInt(c.at(-1).slice(1), 16), q = [v >> 16, v >> 8 & 255, v & 255]; return Math.max(...q) - Math.min(...q) > 78; }, blob = (L, p, r, c, o) => !o?.n && Math.max(...[r].flat()) > 1.6 && lush(c) ? L.leafy(p, r, c, o) : L.ball(p, r, c, { n: 9, m: 6, flat: true, f: q => 1 + .16 * sin(q[0] * 7 + p[0]) * cos(q[2] * 6 + p[1]), ...o }), ring = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n * TAU));
 const bx = (L, x, y0, y1, z, w, d, c, o = {}) => L.tube([[x, y0, z], [x, y1, z]], [[w * 1.4142, d * 1.4142]], c, { n: 4, tw: .785, flat: true, ...o });
 const leaf = (L, p, a, len, w, c, droop = .5, up = .5) => L.surf((u, v) => { const r = v * len, q = (u - .5) * 2 * w * sin(PI * Math.min(1, v * .92 + .08)) ** .8; return [p[0] + cos(a) * r - sin(a) * q, p[1] + v * len * up - v * v * len * droop - abs(u - .5) * w * .5, p[2] + sin(a) * r + cos(a) * q]; }, 2, 5, c, { cin: c });
 const col = (L, x, z, h, r, c = ['#c8b898', '#fff4e0']) => { bx(L, x, -2, 1.2, z, r * 1.5, r * 1.5, c); L.tube([[x, 1, z], [x, h, z]], [r, r * .86], c, { n: 9, flat: true }); };

@@ -126,7 +126,7 @@ else{C=lamp;G=vL>.5?.95*fl:0.;C=vL>.5?lamp*(.5+.75*fl):k0*.35;fl=1.;}
 float d=length(vP-hp-vec3(0.,3.,0.)),hl=max(0.,1.-d/(26.+10.*dim));vec3 L=lamp*(vK>3.5&&vK<5.5?1.:vL*fl*dim)+amb+vec3(1.,.68,.36)*hl*hl*heroL;vec3 c=C*L*sh;
 if(gl>.02&&refl>.01&&N.y>.9){vec4 p=rM*vec4(vP,1.);vec2 uv=p.xy/p.w+(tx.yz-.5)*.03;vec3 W=normalize(cameraPosition-vP);c=mix(c,texture2D(mR,uv).rgb,clamp(gl*refl*(.22+.7*pow(1.-max(W.y,0.),2.2)),0.,.8));}
 else if(gl>.05){vec3 W=normalize(cameraPosition-vP);float f=pow(1.-abs(dot(N,W)),3.);c+=lamp*vL*fl*f*gl*.4;}
-c=mix(c,C*1.25,min(G,1.));float f=fogOf(vP);c=mix(c,fogC*mix(.35,1.,clamp(vL*dim*1.2+.25,0.,1.)),f*(1.-G*.5));gl_FragColor=vec4(c,clamp(G,0.,1.));}`;
+c=mix(c,C*1.25,min(G,1.));float f=fogOf(vP);c=mix(c,fogC*mix(.35,1.,clamp(vL*dim*1.2+.25,0.,1.)),f*(1.-G*.5));gl_FragColor=vec4(c,G>.01?clamp(G,0.,1.):-.3*clamp(gl*1.6,0.,.9));}`;
 const WF = `uniform vec3 wc,fogC,hp,lamp;uniform float fogD,time,run,refl;uniform sampler2D mR,mA;uniform mat4 rM;varying vec3 vP;` + FOG + `
 void main(){vec2 g=vP.xz;float t=time;vec2 n=vec2(sin(g.x*.55+t*1.1+sin(g.y*.4+t*.7)*1.4),cos(g.y*.6-t*.9+sin(g.x*.35-t)*1.3))*.5;float d=length(g-hp.xz),r=sin(d*2.1-t*7.)*exp(-d*.16)*run;vec2 q=normalize(g-hp.xz+.001)*r;n+=q*1.6;vec3 W=normalize(cameraPosition-vP);vec4 p=rM*vec4(vP,1.);vec2 uv=p.xy/p.w+n*.018;float f=pow(1.-max(W.y,0.),2.4);vec3 m=refl>.01?texture2D(mR,uv).rgb:mix(wc,lamp,.3);vec3 c=mix(wc*lamp*.78,m,clamp(.12+.75*f,0.,.85));c+=smoothstep(.55,1.1,n.x*n.y*2.+r)*.35;float a=clamp(.5+.4*f+abs(r)*.2,0.,.95),k=fogOf(vP);gl_FragColor=vec4(mix(c,fogC,k),max(a,k));}`;
 const shape = f => { const L = new Limb([0, 0, 0], 1, .05); f(L); return L.done(); }, geo = {}; export const model = n => geo[n] ||= shape(FURN[n] || tools.PROPS[n]);
