@@ -25,7 +25,7 @@ const HEAD = `uniform vec3 sun,sunC,amb,rim,fogC,skA,lp[3],lc[3];uniform float f
 { const n = 256, A = [0, 1, 2, 3].map(() => new Float32Array(n * n)), w = v => (v % n + n) % n; let sd = 77; const R1 = () => { sd = sd * 16807 % 2147483647; return sd / 2147483647; };
   for (let i = 0; i < 3400; i++) { let x = R1() * n, y = R1() * n; const a = (R1() - .5) * 1.1, l = 12 + R1() * 26, k = .35 + R1() * .65, dx = Math.sin(a), dy = -Math.cos(a), b = (R1() - .5) * .05; let d = a; for (let s = 0; s < l; s++) { d += b; x += Math.sin(d) * .8; y -= Math.cos(d) * .8; const v = k * (.35 + .65 * s / l), o = w(y | 0) * n + w(x | 0); A[0][o] = Math.max(A[0][o] * .55, v); const o2 = w(y | 0) * n + w((x | 0) + 1); A[0][o2] = Math.max(A[0][o2], v * .55); } }
   for (let i = 0; i < 1500; i++) { const x = R1() * n, y = R1() * n, r = 1 + R1() ** 3 * 7, k = R1() * .8 - .35; for (let q = -Math.ceil(r); q <= r; q++) for (let p = -Math.ceil(r); p <= r; p++) { const d = Math.hypot(p, q) / r; if (d < 1) A[1][w(y + q | 0) * n + w(x + p | 0)] += k * (1 - d * d); } }
-  const c = 20, P = []; for (let j = 0; j < c; j++) for (let i = 0; i < c; i++) P.push([(i + (j % 2) * .5 + (R1() - .5) * .34) / c * n, (j + .5 + (R1() - .5) * .34) / c * n, .72 + R1() * .28]); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const J = Math.floor(y / n * c), I0 = Math.floor(x / n * c); let d1 = 99, d2 = 99, k = 1; for (let q = -2; q <= 2; q++) for (let p = -2; p <= 2; p++) { const Q = P[((J + q + c) % c) * c + (I0 + p + c) % c]; let dx = Math.abs(Q[0] - x), dy = Math.abs(Q[1] - y); dx = Math.min(dx, n - dx); dy = Math.min(dy, n - dy); const d = Math.hypot(dx, dy * 1.15); if (d < d1) { d2 = d1; d1 = d; k = Q[2]; } else if (d < d2) d2 = d; } A[2][y * n + x] = Math.min(1, (d2 - d1) / 5.5) ** .6 * k; const u = x / 8, v = y / 8, o = (Math.floor(u) + Math.floor(v)) % 2; A[3][y * n + x] = .45 + .55 * Math.sin((o ? u % 1 : v % 1) * Math.PI) * (.8 + .2 * R1()); }
+  const c = 20, P = []; for (let j = 0; j < c; j++) for (let i = 0; i < c; i++) P.push([(i + (j % 2) * .5 + (R1() - .5) * .62) / c * n, (j + .5 + (R1() - .5) * .62) / c * n, .72 + R1() * .28]); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const J = Math.floor(y / n * c), I0 = Math.floor(x / n * c); let d1 = 99, d2 = 99, k = 1; for (let q = -2; q <= 2; q++) for (let p = -2; p <= 2; p++) { const Q = P[((J + q + c) % c) * c + (I0 + p + c) % c]; let dx = Math.abs(Q[0] - x), dy = Math.abs(Q[1] - y); dx = Math.min(dx, n - dx); dy = Math.min(dy, n - dy); const d = Math.hypot(dx, dy * 1.15); if (d < d1) { d2 = d1; d1 = d; k = Q[2]; } else if (d < d2) d2 = d; } A[2][y * n + x] = Math.min(1, (d2 - d1) / 3.2) ** .5 * (.42 + .58 * Math.max(0, 1 - (d1 / 9.4) ** 2)) * (.7 + .3 * k); const u = x / 8, v = y / 8, o = (Math.floor(u) + Math.floor(v)) % 2; A[3][y * n + x] = .45 + .55 * Math.sin((o ? u % 1 : v % 1) * Math.PI) * (.8 + .2 * R1()); }
   const D = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { D[i * 4] = clamp(.12 + A[0][i] * .9, 0, 1) * 255; D[i * 4 + 1] = clamp(.5 + A[1][i] * .34, 0, 1) * 255; D[i * 4 + 2] = clamp(A[2][i], 0, 1) * 255; D[i * 4 + 3] = clamp(A[3][i], 0, 1) * 255; } const t = new T.DataTexture(D, n, n, T.RGBAFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; U.mD.value = t; }
 // ---- ground from a grid of heights: one point per corner, so slopes roll and colours melt into each other
 export function soil(i0, j0, i1, j1, st, X, Z, Y, shade, skip) {
@@ -58,7 +58,11 @@ vec4 w=modelMatrix*vec4(p,1.);vP=w.xyz;vN=mat3(modelMatrix)*n;gl_Position=projec
 const FRAG = HEAD + `varying vec3 vC,vN,vP,vO;varying float vG,vA;uniform vec3 flash,glo;uniform float bs,charge,hide;uniform float flashA,spirit,alpha,gls,rg;` + FOG + `
 // light on real surfaces: rough and smooth, metal and not (GGX), with the sky as its mirror
 vec3 envOf(vec3 r,float ro){vec3 e=mix(fogC*.45,fogC*1.25+.02,smoothstep(-.4,.04,r.y));e=mix(e,skA*1.7+amb*.16+fogC*.25,smoothstep(.03,.7,r.y));e+=sunC*pow(max(dot(r,sun),0.),mix(70.,5.,ro))*(1.15-ro);return mix(e,amb*.55+fogC*.35,ro*.55);}
-void main(){vec3 N=normalize(vN),Ng=N,W=normalize(cameraPosition-vP),C=vC;float G=vG,ro=.7,me=0.,ink=step(dot(vC,vC),.0022),wet=0.;
+void main(){vec3 N=normalize(vN),Ng=N,W=normalize(cameraPosition-vP),C=vC;float G=vG,ro=.7,me=0.,ink=step(dot(vC,vC),.0022),wet=0.,skn=0.;
+
+#ifndef BURST
+if(ink>.5&&distance(vP,cameraPosition)<7.5)discard;
+#endif
 if(spirit>.5){float l=dot(C,vec3(.3,.59,.11));if(dot(C,C)<.0022)C=glo*.03;else if(G>.5)C=mix(glo,vec3(1.),.4*l);else C=mix(mix(glo*.045+.01,glo*.44+.035,smoothstep(.12,.98,l)),C*(glo*.55+.06),.28);}
 if(hq>.5&&G<.5&&ink<.5){vec3 A=abs(N);
 #ifdef BURST
@@ -69,8 +73,11 @@ vec3 Q=vP*.055;float am=.5;
 vec4 t;vec3 bn;vec2 qq=A.y>A.x&&A.y>A.z?Q.xz:A.x>A.z?Q.zy:Q.xy;float hh=.5,ab=1.;if(A.y>A.x&&A.y>A.z){t=texture2D(mA,Q.xz);bn=vec3(t.y-.5,0.,t.z-.5);}else if(A.x>A.z){t=texture2D(mA,Q.zy);bn=vec3(0.,t.z-.5,t.y-.5);}else{t=texture2D(mA,Q.xy);bn=vec3(t.y-.5,t.z-.5,0.);}
 float mx=max(C.r,max(C.g,C.b)),st=mx>0.?(mx-min(C.r,min(C.g,C.b)))/mx:0.;
 #ifdef BURST
-me=smoothstep(.42,.12,st)*smoothstep(.1,.4,mx)*.85;float hd=min(hide,1.);vec4 D2=texture2D(mD,qq*(hide>1.5?vec2(2.6,1.1):hide>.5?vec2(1.55):vec2(3.6)));if(hide>1.5)D2.b=D2.r*.75+texture2D(mD,qq*vec2(5.2,2.3)+.37).r*.35;float lt=1.-smoothstep(.42,.85,mx)*.65;float br=texture2D(mD,qq*vec2(1.1,17.)).g;hh=mix(mix(D2.a,D2.b,hd),br*.8+.1,step(.3,me));ab=mix(mix(.3,.6,hd)*lt,.32,step(.3,me));
-ro=clamp(t.w*mix(.95,.62,me)-(hh-.5)*.16,.14,1.);C*=mix(.88+.2*t.x,.92+.16*t.x,me)*mix(1.+(hh-.55)*(hide>1.5?.62:hide>.5?.26:.2)*lt,.88+.22*hh,step(.3,me));
+me=smoothstep(.42,.12,st)*smoothstep(.1,.4,mx)*.85;float hd=min(hide,1.),lt=1.-smoothstep(.42,.85,mx)*.65,sk=0.,mt=step(.3,me);
+if(hide<.5){float a1=C.r-C.g,a2=C.g-C.b;sk=smoothstep(.0,.03,a2)*smoothstep(.02,.07,a1)*smoothstep(.42,.3,a1)*smoothstep(.3,.46,C.r)*(1.-mt);float fo=texture2D(mD,qq*vec2(1.7,.4)+.2).r*.65+texture2D(mD,qq*vec2(4.6,1.1)).r*.35,ar=(qq.x+qq.y)*640.,tf=smoothstep(2.4,.8,fwidth(ar));hh=mix(fo*.8+.12+(sin(ar)*.5)*.3*tf,.5,sk);skn=sk;}
+else{vec4 D2=texture2D(mD,qq*(hide>1.5?vec2(2.6,1.1):vec2(1.55)));hh=hide>1.5?D2.r*.75+texture2D(mD,qq*vec2(5.2,2.3)+.37).r*.35:D2.b;}
+float br=texture2D(mD,qq*vec2(1.1,17.)).g;hh=mix(hh,br*.8+.1,mt);ab=mix(mix(.22,.6,hd)*lt,.32,mt);am*=1.-skn;
+ro=clamp(mix(t.w,.62,skn)*mix(.95,.62,me)-(hh-.5)*.16,.14,1.);C*=mix(mix(.88+.2*t.x,.98,skn),.92+.16*t.x,me)*mix(1.+(hh-.5)*(hide>1.5?.62:hide>.5?.26:.2)*lt,.93+.13*hh,mt);
 #else
 float up=smoothstep(.5,.72,Ng.y),gr=clamp((C.g-max(C.r,C.b))*8.,0.,1.),sd=clamp((C.r-C.b)*3.,0.,1.)*(1.-gr),wh=smoothstep(.5,.74,min(C.r,min(C.g,C.b)));vec2 g2=up>.5?vP.xz:(A.x>A.z?vP.zy:vP.xy);vec4 a=texture2D(mD,g2*.115),b=texture2D(mD,g2*.029+.4);float big=texture2D(mD,vP.xz*.0067).g;
 float hg=a.r*.62+b.r*.38,hs=mix(a.g*.6+b.g*.4,.5+.5*sin(vP.z*1.5+vP.x*.55+b.g*7.)*.32+a.g*.18-.09,up*.6),hr=t.x*.62+a.g*.38;hh=mix(mix(hr,hs,sd*.85),hg,gr*mix(.55,1.,up));hh=mix(hh,a.g*.5+.25,wh*.8);
@@ -81,7 +88,7 @@ N=normalize(N+bn*am);{vec3 px=dFdx(vP),py=dFdy(vP);float hx=dFdx(hh),hy=dFdy(hh)
 if(hq<.5&&ink<.5&&Ng.y>.5){vec4 a=texture2D(mD,vP.xz*.115);float gr=clamp((C.g-max(C.r,C.b))*8.,0.,1.);C*=mix(.8+.4*a.g,.68+.9*a.r,gr);}
 #endif
 float d=dot(N,sun),b=smoothstep(-.12,-.02,d)*.42+smoothstep(.38,.48,d)*.58;b=mix(b,clamp(d*.75+.25,0.,1.),.3*hq);
-vec3 c=C*(amb*(.8+.45*N.y)+sunC*b)*(1.-me*.38);
+vec3 c=C*(amb*(.8+.45*N.y)+sunC*b)*(1.-me*.38);if(skn>.01){float tm=smoothstep(-.35,.1,d)*smoothstep(.65,.15,d);c+=C*vec3(.5,.12,.06)*sunC*tm*skn*.5;}
 if(hq>.5&&ink<.5){vec3 F0=mix(vec3(.045),C,me),h=normalize(sun+W);float nv=max(dot(N,W),.04),nl=max(d,0.),nh=max(dot(N,h),0.),a2=ro*ro*ro*ro,q=nh*nh*(a2-1.)+1.;vec3 F=F0+(1.-F0)*pow(1.-max(dot(h,W),0.),5.);c+=min(sunC*F*(a2/(3.1416*q*q))*nl/(4.*mix(nl*nv,.5*(nl+nv),ro*.6)+.02),vec3(1.6))*min(b*2.,1.)*(1.-min(G,1.));
 vec3 Fe=F0+(max(vec3(1.-ro),F0)-F0)*pow(1.-nv,5.);c+=envOf(reflect(-W,N),ro)*Fe*(1.-min(G,1.))*(.55+.75*me);}
 else{float sp=smoothstep(.30,.36,pow(max(dot(N,normalize(sun+W)),0.),26.));c+=(C*.6+.08)*sp*b*(1.-min(G,1.));}
