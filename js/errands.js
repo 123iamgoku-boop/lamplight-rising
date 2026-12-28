@@ -11,7 +11,7 @@ import { give } from './mods.js';
 import * as Packs from './packs.js';
 import * as Rm from './roam.js';
 import * as Folk from './folk.js';
-import { pois, trails, cur, high, gy, areaAt } from './wild.js';
+import { pois, trails, cur, high, gy, areaAt, inTown } from './wild.js';
 import { START, list as realms } from './realms.js';
 import { G, say, glint, xp, touch, save, ui, cine, enter } from './game.js';
 const { sin: S, cos: C, hypot, abs, min, max, floor, round, PI } = Math, up = (p, y) => V(p.x, p.y + y, p.z);
@@ -32,7 +32,7 @@ export const mark = n => { if (!G.S || n.ext) return ''; if (waiting(n.name)) re
 // ---- where things are. Every place is worked out once from the quest's own number, so it is the same for everybody
 const memo = new Map(); export const BLOCK = Object.entries(D.PLACES).filter(([k]) => k !== 'Spawn').map(([, p]) => [p[0], p[2]]);
 export const line = (x0, z0, x1, z1, f) => { const n = max(2, floor(hypot(x1 - x0, z1 - z0) / 3)); let px = x0, pz = z0; for (let i = 1; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, z = z0 + (z1 - z0) * i / n; if (!f(x, z, px, pz, hypot(x - px, z - pz))) return false; px = x; pz = z; } return true; };
-export const wildOk = area => (x, z, px, pz, d) => abs(high(x, z) - high(px, pz)) < d * .8 && high(x, z) > (area === 24 ? -1 : -1.6); export const worldOk = w => (x, z, px, pz, d) => !w.block(x, z) && !w.burn?.(x, z) && abs(w.high(x, z) - w.high(px, pz)) < max(.7, d * .7);
+export const wildOk = area => (x, z, px, pz, d) => !inTown(x, z) && abs(high(x, z) - high(px, pz)) < d * .8 && high(x, z) > (area === 24 ? -1 : -1.6); export const worldOk = w => (x, z, px, pz, d) => !w.block(x, z) && !w.burn?.(x, z) && abs(w.high(x, z) - w.high(px, pz)) < max(.7, d * .7);
 export const postOf = a => pois.find(p => p.kind === 'post' && p.area === a), baseOf = (q, s) => { const a = zq(q, s), z = zoneOf(a); if (z === 'hub') return { x: 0, z: 0 }; if (typeof z === 'number') { const [x, y] = START(z); return { x, z: y }; } if (s?.at !== null && s?.at !== undefined) return postOf(a); const n = Folk.person(q.who); return n && !n.walker ? { x: n.home[0], z: n.home[1] } : postOf(a) || { x: 0, z: 0 }; };
 export function spots(q, i) {
   const key = q.id + '/' + i; if (memo.has(key)) return memo.get(key); const s = q.steps[i], a = zq(q, s), z = zoneOf(a), h = here(); if (typeof z === 'number' ? h !== z : cur.w) return null; let sd = [...key].reduce((v, c) => v * 31 + c.charCodeAt(0) & 0x7fffffff, 11) || 1; const R = (u = 0, v = 1) => { sd = sd * 16807 % 2147483647; return u + (v - u) * sd / 2147483647; }, n = s.k === 'many' ? num(s, 1) : s.k === 'race' ? num(s) : 1, B = baseOf(q, s), L = [];
