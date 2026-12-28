@@ -54,7 +54,7 @@ export const HOUSELINES = {
 export const SHELFLINES = ['How to Fold a Map, volume nine. The first eight did not help.', 'A cookbook. Every recipe ends with: and then add more butter.', 'Doors I Have Known, by a very tired locksmith.', 'The page is marked. It says: if there is a draft, there is a door.', 'A love story. The bear dies at the end. The bear was the good one.', 'Jumping for Beginners. Chapter one: up.', 'A diary. "Day 400. Still have not told anyone about the lever."', 'The Lamplighter\'s Handbook. Rule one: carry matches. Rule two: carry more matches.', 'It is upside down. It is better upside down.', 'Birds of the Hollowwood. Half the birds are crossed out. Somebody wrote: ate it.', 'A book with no words. The pictures are all of this room.', 'Collected Echoes. Collected Echoes. Collected Echoes.'];
 // people out in the village squares: name | build | what they do | line | line
 export const VILLAGERS = rows(`
-Marnie|dress|water|Welcome to Lanternfield. Wipe your boots, or do not, I am not your mother.|Every door here opens. That is either trust or laziness.
+Marnie Wells|dress|water|Welcome to Lanternfield. Wipe your boots, or do not, I am not your mother.|Every door here opens. That is either trust or laziness.
 Colm|worker|chop|Those stones floating past the houses? My uncle tried. He came down quickly.|Crates by the wall, then the roof. You did not hear it from me.
 Pippin|kid|play|I can jump over a hen!|There is a star on the inn. A REAL one.
 Aldous|elder|look|Nothing ever changes in Mossgate. We checked.|The mound has a door. The door has a lever. The lever has moved, I swear it.
@@ -64,7 +64,7 @@ Lys|dress|water|Everything in Stiltwater is damp, including the jokes.|Do not dr
 Hadi|robe|think|Shade costs extra. I am joking. Sit.|Three stones, one breath. My sister can do it. I cannot.
 Zaynab|dress|sweep|I sweep the sand out. The sand comes back. We understand each other.|Thick walls keep the heat out. Some of them are thicker than they should be.
 Bjorn|worker|chop|Cold? This is not cold. This is Tuesday.|There is a rock up there that is warm. Rocks should not be warm.
-Sigrun|dress|gather|Come in, come in, you are letting the weather out.|If the bookcase creaks, let it.
+Siggi|dress|gather|Come in, come in, you are letting the weather out.|If the bookcase creaks, let it.
 Cass|worker|hammer|If it is on fire, it is probably mine.|The three smiths outside town were real people, once. They disagreed.
 Ruta|dress|sweep|Ash again. I name the big flakes.|Hot floor, cold wall. Something is behind that wall.
 Ithe|robe|read|The village is held up by good intentions and four chains.|Half a stair is still a stair, if you are brave.
@@ -75,8 +75,8 @@ Tamsin|dress|gather|Low tide is for shells. High tide is for running.|There is a
 Perrin|worker|fish|I caught one this big. It let me go.|The lighthouse keeper left. The light did not.
 Morel|robe|think|Everything here is a little bit alive. Be polite to the chairs.|Step on the ring, all three, before it forgets you.
 Tansy|kid|play|If you jump on the caps they go boing!|I hid in a barrel once and the barrel was a DOOR.
-Dusty|worker|dig|Wind took my hat in spring. Wind brought back a different hat.|The struck rock is cracked right through. One good swing.
-Juniper|dress|look|You can see a storm from here three days before it is rude to you.|Flat roofs. Good for sleeping. Good for running, too.
+Dustin Reed|worker|dig|Wind took my hat in spring. Wind brought back a different hat.|The struck rock is cracked right through. One good swing.
+Juniper Vale|dress|look|You can see a storm from here three days before it is rude to you.|Flat roofs. Good for sleeping. Good for running, too.
 Edmund|elder|think|This was a kingdom. Now it is a very nice walk.|Turn the kings to face each other. They have a lot to talk about.
 Maud|dress|sweep|I dust the thrones on Fridays.|Every castle has a second way out. So does every cottage here.
 Gorm|worker|hammer|We build with what the dragons left. They left a lot.|Pull the rope. Mind the teeth.

@@ -48,6 +48,6 @@ export const rematch = k => { const p = PBY[D.FOES[k]?.pack]; if (!p || !G.S.pac
 // a pack that is on spills out into the Wilds
 export const roamer = () => { const L = active(); return L.length && Math.random() < .4 ? pick(pick(L).foes) : null; };
 // ---- hunts: one named monster at a time, always in the same place
-export const huntDone = (S, i) => S.hunts?.[D.HUNTS[i].id] || 0;
+export const huntDone = (S, i) => S.hunts?.[D.HUNTS[i]?.id] || 0;
 function hunted(a, i) { const S = G.S, h = D.HUNTS[i], first = !huntDone(S, i); (S.hunts ||= {})[h.id] = huntDone(S, i) + 1; a.huntAt.back = G.t + 900; const x = D.need(S.level) * (first ? .4 : .12), g = D.foeGlint(a.level) * (first ? 70 : 24); let e = ''; if (first) { if (D.RELICS[h.reward]) { S.relics[h.reward] = 1; if (S.worn.length < 3) S.worn.push(h.reward); sparks(1); e = `${D.RELICS[h.reward].name}: ${D.RELICS[h.reward].desc} +1 spark.`; } else { const n = parseInt(h.reward); sparks(n); e = `+${n} sparks.`; } } glint(g); xp(x); note('hunt'); later(1.6, () => { ui.result({ t: h.name + ' is beaten', x: Math.floor(x), g: Math.floor(g), e: e || 'It will be back.' }); sfx('win'); }); touch(); save(true); }
 export function begin(S) { if (S.modv) return 0; const n = takeBack(S); S.modv = 2; return n; }

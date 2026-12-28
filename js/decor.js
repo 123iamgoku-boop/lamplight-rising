@@ -2,7 +2,7 @@
 // candles, and beams of light that hang in the air.
 import { T, V, U, scene, solid, col, view, clamp } from './core.js';
 import { Limb } from './forge.js';
-import { high, cur, areaAt, town, ground } from './wild.js';
+import { high, cur, areaAt, town, ground, depth } from './wild.js';
 import { G } from './game.js';
 import * as D from './data.js';
 const { sin, cos, PI, floor, abs, hypot } = Math, TAU = PI * 2, hs = (a, b = 0) => { const v = sin(a * 127.1 + b * 311.7) * 43758.5453; return v - floor(v); };
@@ -35,7 +35,7 @@ function hub() { wipe(); const [, a, g, s] = STYLE.Hub; paint('pebble', s); pain
 // out in the lands: a carpet that is laid again around the player as they walk
 const LAND = { crystal: new Set([5, 9, 11]), bloom: new Set([0, 1, 3, 7, 8]), fern: new Set([0, 1, 2, 6, 7, 8, 10]) };
 function land(p) { wipe(); const w = cur.w, f = U.fogC.value, tc = w ? w.tuft || [f.r * 1.5 + .1, f.g * 1.5 + .1, f.b * 1.5 + .1] : null, a = areaAt(p.x, p.z), A = w ? D.AREAS[5 + w.k] : D.AREAS[Math.max(0, a - 1)] || D.AREAS[0], base = '#' + (tc ? new T.Color(...tc.map(v => clamp(v * 1.35, 0, 1))) : col(A.color).lerp(col('#4a5a3a'), .55)).getHexString(); paint('pebble', '#8a8480'); paint('fern', base); paint('bloom', base, A.color); paint('crystal', base, A.color);
-  for (let i = -11; i <= 11; i++) for (let j = -11; j <= 11; j++) { if (i * i + j * j > 124) continue; const Z = 7.4, I = floor(p.x / Z) + i, J = floor(p.z / Z) + j, h = hs(I, J), q = hs(J, I + 5), x = (I + h) * Z, z = (J + q) * Z, y = high(x, z); if (!w && hypot(x, z) < 160) continue; if (abs(high(x + 1.5, z) - y) > 1.3 || w && y < -30) continue; const td = w ? 99 : town(x, z); if (td < 7 || td > 27 && td < 63 || td < 99 && h > .5) continue; const r = hs(I + 3, J + 7), s = .7 + r * .8; if (h < .34) put(L.pebble, x, y - .05, z, s, q * 6, undefined, .1); else if (h < .56) put(L.fern, x, y - .05, z, s * .9, q * 6); else if (h < .74) put(L.bloom, x, y - .05, z, s, q * 6); else if (h > .955) put(L.crystal, x, y - .1, z, .6 + r * 1.2, q * 6, undefined, (r - .5) * .5); }
+  for (let i = -11; i <= 11; i++) for (let j = -11; j <= 11; j++) { if (i * i + j * j > 124) continue; const Z = 7.4, I = floor(p.x / Z) + i, J = floor(p.z / Z) + j, h = hs(I, J), q = hs(J, I + 5), x = (I + h) * Z, z = (J + q) * Z, y = high(x, z); if (!w && hypot(x, z) < 160) continue; if (abs(high(x + 1.5, z) - y) > 1.3 || w && y < -30) continue; if (!w && depth(x, z) > -1.5) continue; const td = w ? 99 : town(x, z); if (td < 7 || td > 27 && td < 63 || td < 99 && h > .5) continue; const r = hs(I + 3, J + 7), s = .7 + r * .8; if (h < .34) put(L.pebble, x, y - .05, z, s, q * 6, undefined, .1); else if (h < .56) put(L.fern, x, y - .05, z, s * .9, q * 6); else if (h < .74) put(L.bloom, x, y - .05, z, s, q * 6); else if (h > .955) put(L.crystal, x, y - .1, z, .6 + r * 1.2, q * 6, undefined, (r - .5) * .5); }
   if (w?.rooms) { L.fern.count = 0; L.bloom.count = 0; } done(); }
 export function step(p) {
   if (!L) init(); if (view.low || G.run?.back) { if (key !== 'low') { key = 'low'; for (const k in L) L[k].visible = false; B.visible = false; } return; }

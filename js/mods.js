@@ -4,8 +4,10 @@ import * as X from './data2.js';
 import { WEAPONS3 } from './tasks.js';
 import { WEAPONS4 } from './nooks.js';
 import { WEAPONS5 } from './nooks2.js';
+import { WEAPONS6, PLATE3 } from './data3.js';
 import './forge6.js';
 import './forge7.js';
+import './forge8.js';
 import * as D from './data.js';
 import { ART } from './traits.js';
 import { VAR, SETS, GLOW } from './forge.js';
@@ -22,9 +24,9 @@ const plate = (s, a, b, helm, horn, wing, halo, reg) => { SETS[s] = { r: 4.2 + (
 const paint = (k, base, c) => { GLOW[k] = c; VAR[k] = { base, a: c, b: '#e8e0f0', body: 1 }; };
 const arm = (n, base, a, b, shape, size, trait, style, art) => { const [w, l] = size.split(',').map(Number); VAR['w:' + n] = { base: 'w:' + base, a, b, shape, w, l }; ART[n] = [art, style, trait]; return l; };
 // the base game's own new gear and creatures get their looks here too
-for (const [n, , , trait, style, art] of [...WEAPONS4, ...WEAPONS5]) ART[n] = [art, style, trait];
+for (const [n, , , trait, style, art] of [...WEAPONS4, ...WEAPONS5, ...WEAPONS6]) ART[n] = [art, style, trait];
 for (const [n, from, a, b, shape, size, trait, style, art] of [...X.ARMS2, ...WEAPONS3]) arm(n, from, a, b, shape, size, trait, style, art);
-for (const [id, , , , , a, b, helm, horn, wing, halo, , reg] of X.PLATE2) plate(id, a, b, helm, horn, wing, halo, reg);
+for (const [id, , , , , a, b, helm, horn, wing, halo, , reg] of [...X.PLATE2, ...PLATE3]) plate(id, a, b, helm, horn, wing, halo, reg);
 for (const [k, f] of Object.entries(D.FOES)) if (f.base) paint(k, f.base, f.color);
 const Mk = n => 'M' + n.replace(/[^A-Za-z]/g, ''), find = (t, n) => { const i = L[t].findIndex(r => r[0] === n); if (i < 0) throw new Error('no ' + t + ' ' + n); return [L[t][i], i]; };
 const mk = (name, base, c, o) => { const k = Mk(name); D.variant(k, name, base, c, o); paint(k, base, c); return k; };
