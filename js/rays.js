@@ -4,9 +4,9 @@
 import * as T from 'three';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 // 0 off, 1 shadows and corners, 2 everything, 3 everything with more rays
-export const rays = { level: 2, on: false, mode: 0, top: 260, half: 78, floor: -90, at: V(), fwd: V(), str: 1, shaft: .5, dbg: 0 };
+export const rays = { div: 3, every: 2, tick: 0, pre: null, level: 2, on: false, mode: 0, top: 260, half: 78, floor: -90, at: V(), fwd: V(), str: 1, shaft: .5, dbg: 0 };
 const LV = [null, { GI: 0, ND: 1, NS: 6, NP: 6, NV: 0, NR: 0 }, { GI: 1, ND: 2, NS: 8, NP: 8, NV: 7, NR: 16 }, { GI: 1, ND: 5, NS: 12, NP: 12, NV: 12, NR: 30 }];
-const COM = `precision highp float;precision highp sampler2D;in vec2 u;uniform sampler2D tC,tD,tS;uniform mat4 VP,IV,SM;uniform vec3 eye,sun,fogC;uniform float time,nf0,nf1,frame,fogD,S0,S1,sunOn;uniform vec2 px;
+const COM = `precision highp float;precision highp sampler2D;in vec2 u;uniform sampler2D tC,tD,tS;uniform mat4 VP,IV,SM;uniform vec3 eye,sun,fogC;uniform float dv,time,nf0,nf1,frame,fogD,S0,S1,sunOn;uniform vec2 px;
 vec3 wp(vec2 q,float d){vec4 p=IV*vec4(vec3(q,d)*2.-1.,1.);return p.xyz/p.w;}
 float lin(float d){return nf0/(nf1-d);}
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
@@ -19,7 +19,7 @@ float shoot(vec3 o,vec3 d,float R,int n,float j,float th,float pw,out vec2 hit){
 // how high the first thing toward the sun is, seen from here
 vec3 toS(vec3 p){return (SM*vec4(p,1.)).xyz*.5+.5;}
 float hS(vec2 q){return 1.-textureLod(tS,q,0.).r;}
-void main(){vec2 fx=(floor(gl_FragCoord.xy)*2.+.5)*px;float d=texture(tD,fx).r;if(d>=.99999){o0=vec4(0.,0.,0.,1.);o1=vec4(1.,2200.,0.,0.);o2=vec4(0.);
+void main(){vec2 fx=(floor(gl_FragCoord.xy)*dv+floor(dv*.5)-.5*step(dv,2.5)+.5*step(2.5,dv))*px;float d=texture(tD,fx).r;if(d>=.99999){o0=vec4(0.,0.,0.,1.);o1=vec4(1.,2200.,0.,0.);o2=vec4(0.);
 #if ${f.NV}>0
 if(sunOn>.5){vec3 r=normalize(wp(u,.9)-eye);float s=0.,j=ign(gl_FragCoord.xy+frame*5.588);for(int i=0;i<${f.NV};i++){vec3 p=eye+r*(float(i)+j)/${f.NV}.*70.;vec3 q=toS(p);vec2 e=abs(q.xy-.5);s+=max(e.x,e.y)>.49?1.:step(hS(q.xy),1.-q.z);}o1.b=s/${f.NV}.;}
 #endif
@@ -52,7 +52,7 @@ float al=texture(tC,fx).a,rf=al<-.004&&al>-.34?clamp(-al/.3,0.,1.):0.;if(rf>.03)
 const KEEP = COM + `uniform sampler2D n0,n1,n2,p0,p1,p2;uniform mat4 PV;uniform vec2 hp;uniform float cut;layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;layout(location=2) out vec4 o2;
 void main(){vec4 a=texture(n0,u),b=texture(n1,u),c=texture(n2,u);vec4 m=a,s=a*a,r=c,mn=c,mx=c;float v=b.r,vv=b.r*b.r,w=1.;for(int i=0;i<8;i++){vec2 o=vec2(float(i%3)-1.,float(i/3)-1.);if(i==4)o=vec2(1.);vec2 q=u+o*hp*1.5;vec4 t=texture(n1,q);if(abs(t.g-b.g)>b.g*.08+.3)continue;vec4 e=texture(n0,q),g=texture(n2,q);m+=e;s+=e*e;v+=t.r;vv+=t.r*t.r;mn=min(mn,g);mx=max(mx,g);r+=g;w+=1.;}
 m/=w;s=sqrt(max(s/w-m*m,vec4(0.)));v/=w;vv=sqrt(max(vv/w-v*v,0.));r/=w;vec4 A=mix(a,m,.6);float B=mix(b.r,v,.5);vec4 Rr=mix(c,r,.45);
-float d=texture(tD,(floor(gl_FragCoord.xy)*2.+.5)*px).r;vec3 P=wp(u,d);vec4 q=PV*vec4(P,1.);vec2 h=q.xy/q.w*.5+.5;float k=cut;if(h.x<0.||h.y<0.||h.x>1.||h.y>1.||q.w<=0.)k=0.;vec4 H=texture(p1,h);if(d<.99999&&abs(H.g-q.w*length(P-eye)/max(dot(P-eye,normalize(wp(vec2(.5),.5)-eye)),.01))>H.g*.1+.6)k=0.;
+float d=texture(tD,(floor(gl_FragCoord.xy)*dv+floor(dv*.5)-.5*step(dv,2.5)+.5*step(2.5,dv))*px).r;vec3 P=wp(u,d);vec4 q=PV*vec4(P,1.);vec2 h=q.xy/q.w*.5+.5;float k=cut;if(h.x<0.||h.y<0.||h.x>1.||h.y>1.||q.w<=0.)k=0.;vec4 H=texture(p1,h);if(d<.99999&&abs(H.g-q.w*length(P-eye)/max(dot(P-eye,normalize(wp(vec2(.5),.5)-eye)),.01))>H.g*.1+.6)k=0.;
 vec4 X=clamp(texture(p0,h),m-s*1.6-.02,m+s*1.6+.02),Y=clamp(texture(p2,h),mn,mx);float Z=clamp(H.r,v-vv*1.4-.03,v+vv*1.4+.03);o0=mix(A,X,k*.9);o1=vec4(mix(B,Z,k*.82),b.g,mix(b.b,H.b,k*.85),b.a);o2=mix(Rr,Y,k*.7);if(!(dot(o0,o0)<1e6))o0=vec4(0.,0.,0.,1.);if(!(dot(o1,o1)<1e12))o1=vec4(1.,b.g,0.,0.);if(!(dot(o2,o2)<1e6))o2=vec4(0.);}`;
 const SOFT = COM + `uniform sampler2D n0,n1,n2;uniform vec2 hp;layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;layout(location=2) out vec4 o2;
 void main(){vec4 b=texture(n1,u),A=texture(n0,u),C=texture(n2,u);float v=b.r,s=b.b,w=1.,z=b.g,a0=ign(gl_FragCoord.xy)*6.283;for(int i=0;i<7;i++){float a=a0+float(i)*2.4,r=1.4+float(i)*.62;vec2 q=u+vec2(cos(a),sin(a))*r*hp;vec4 t=texture(n1,q);float k=exp(-abs(t.g-z)*(9./(z*.12+.6)));A+=texture(n0,q)*k;v+=mix(b.r,t.r,step(r,3.4))*k;s+=t.b*k;C+=texture(n2,q)*k;w+=k;}o0=A/w;o1=vec4(v/w,z,s/w,b.a);o2=C/w;}`;
@@ -70,21 +70,24 @@ let raw, hA, hB, sf, sm, w2 = 0, h2 = 0, mats = null, lvl = -1, n = 0, fresh = 1
 const geo = new T.PlaneGeometry(2, 2), quad = new T.Mesh(geo), qs = new T.Scene(), qc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); qs.add(quad); quad.frustumCulled = false;
 const val = v => ({ value: v }), sh = {}; let U0;
 const make = (f, u) => new T.ShaderMaterial({ glslVersion: T.GLSL3, depthTest: false, depthWrite: false, uniforms: { ...sh, ...u }, vertexShader: 'out vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: f });
-export function setup(U) { U0 = U; Object.assign(sh, { tC: val(null), tD: val(null), tS: val(null), VP: val(VP), IV: val(new T.Matrix4()), SM: val(SM), eye: val(V()), sun: U.sun, time: U.time, fogC: U.fogC, nf0: val(1), nf1: val(1), frame: val(0), fogD: U.fogD, S0: val(150), S1: val(300), sunOn: val(1), px: val(new T.Vector2()) }); }
+export function setup(U) { U0 = U; Object.assign(sh, { tC: val(null), tD: val(null), tS: val(null), VP: val(VP), IV: val(new T.Matrix4()), SM: val(SM), eye: val(V()), sun: U.sun, time: U.time, fogC: U.fogC, dv: val(3), nf0: val(1), nf1: val(1), frame: val(0), fogD: U.fogD, S0: val(150), S1: val(300), sunOn: val(1), px: val(new T.Vector2()) }); }
 export const drop = () => { for (const t of [raw, hA, hB, sf, sm]) t?.dispose(); raw = hA = hB = sf = sm = null; };
+const kept = {}, mix = k => { if (kept[k]) return kept[k]; const tx = o => ({ n0: val(null), n1: val(null), n2: val(null), hp: val(new T.Vector2()), ...o }); return kept[k] = { trace: make(TRACE(LV[k]), {}), keep: make(KEEP, tx({ p0: val(null), p1: val(null), p2: val(null), PV: val(PV), cut: val(1) })), soft: make(SOFT, tx({})), join: make(JOIN, tx({ sunC: U0.sunC, amb: U0.amb, shC: val(new T.Vector3(.8, .86, 1.12)), str: val(1), shf: val(0), back: val(1), dbg: val(0) })) }; };
+// the first use of a program takes the phone a moment, so that happens behind the loading picture
+export function prep(R) { const t = new T.WebGLMultipleRenderTargets(2, 2, 3, { type: T.HalfFloatType, depthBuffer: false }), o = new T.WebGLRenderTarget(2, 2, { type: T.HalfFloatType, depthBuffer: false }), a = R.getRenderTarget(); for (const k of [1, 2]) { const m = mix(k); for (const n in m) { quad.material = m[n]; R.setRenderTarget(n === 'join' ? o : t); R.render(qs, qc); } } R.setRenderTarget(a); t.dispose(); o.dispose(); }
 export function size(w, h) {
-  drop(); rays.on = rays.level > 0 && !rays.dead; if (!rays.on) return; w2 = Math.ceil(w / 2); h2 = Math.ceil(h / 2); const mk = f => { const t = new T.WebGLMultipleRenderTargets(w2, h2, 3, { type: T.HalfFloatType, depthBuffer: false }); t.texture.forEach(q => { q.minFilter = q.magFilter = f; q.generateMipmaps = false; }); return t; };
+  drop(); rays.on = rays.level > 0 && !rays.dead; if (!rays.on) return; w2 = Math.ceil(w / rays.div); h2 = Math.ceil(h / rays.div); sh.dv.value = rays.div; const mk = f => { const t = new T.WebGLMultipleRenderTargets(w2, h2, 3, { type: T.HalfFloatType, depthBuffer: false }); t.texture.forEach(q => { q.minFilter = q.magFilter = f; q.generateMipmaps = false; }); return t; };
   raw = mk(T.LinearFilter); hA = mk(T.LinearFilter); hB = mk(T.LinearFilter); sf = mk(T.LinearFilter); const S = rays.level > 2 ? 1536 : 1024; sm = new T.WebGLRenderTarget(S, S, { depthBuffer: true, generateMipmaps: false, minFilter: T.NearestFilter, magFilter: T.NearestFilter }); sm.depthTexture = new T.DepthTexture(S, S, T.UnsignedIntType); fresh = 1;
-  if (lvl !== rays.level) { lvl = rays.level; mats && Object.values(mats).forEach(m => m.dispose()); const tx = o => ({ n0: val(null), n1: val(null), n2: val(null), hp: val(new T.Vector2()), ...o }); mats = { trace: make(TRACE(LV[lvl]), {}), keep: make(KEEP, tx({ p0: val(null), p1: val(null), p2: val(null), PV: val(PV), cut: val(1) })), soft: make(SOFT, tx({})), join: make(JOIN, tx({ sunC: U0.sunC, amb: U0.amb, shC: val(new T.Vector3(.8, .86, 1.12)), str: val(1), shf: val(0), back: val(1), dbg: val(0) })) }; }
+  if (lvl !== rays.level) mats = mix(lvl = rays.level);
   for (const m of [mats.keep, mats.soft, mats.join]) m.uniforms.hp.value.set(1 / w2, 1 / h2);
 }
 const go = (R, m, to) => { quad.material = m; R.setRenderTarget(to); R.render(qs, qc); }, feed = (m, t) => { m.uniforms.n0.value = t.texture[0]; m.uniforms.n1.value = t.texture[1]; m.uniforms.n2.value = t.texture[2]; };
 // the world as the sun sees it: a slanted map of heights, cut flat at the top so ceilings do not get in the way
 function sunMap(R, scene) {
   const s = U0.sun.value, H = rays.half, a = rays.at, f = rays.fwd, cxx = a.x + f.x * H * .5, czz = a.z + f.z * H * .5, kx = s.x / s.y, kz = s.z / s.y, y0 = rays.floor, y1 = rays.top, st = H * 2 / sm.width, X = Math.round(cxx / st) * st, Z = Math.round(czz / st) * st, d = y1 - y0;
-  SM.set(1 / H, -kx / H, 0, -X / H, 0, kz / H, -1 / H, Z / H, 0, -2 / d, 0, 1 + 2 * y0 / d, 0, 0, 0, 1); sc.projectionMatrix.copy(SM); sc.projectionMatrixInverse.copy(SM).invert(); sc.matrixWorld.identity(); sc.matrixWorldInverse.identity(); sc.layers.set(0);
-  const hq = U0.hq.value, vo = U0.vol.value, re = U0.refl.value; U0.hq.value = U0.vol.value = U0.refl.value = 0; R.setRenderTarget(sm); R.render(scene, sc); U0.hq.value = hq; U0.vol.value = vo; U0.refl.value = re; sh.S0.value = H * 2; sh.S1.value = d; }
+  SM.set(1 / H, -kx / H, 0, -X / H, 0, kz / H, -1 / H, Z / H, 0, -2 / d, 0, 1 + 2 * y0 / d, 0, 0, 0, 1); sc.projectionMatrix.copy(SM); sc.projectionMatrixInverse.copy(SM).invert(); sc.matrixWorld.identity(); sc.matrixWorldInverse.identity(); sc.layers.set(0); sc.layers.enable(6);
+  const hq = U0.hq.value, vo = U0.vol.value, re = U0.refl.value; U0.hq.value = U0.vol.value = U0.refl.value = 0; U0.quick.value = 1; R.setRenderTarget(sm); R.render(scene, sc); U0.quick.value = 0; U0.hq.value = hq; U0.vol.value = vo; U0.refl.value = re; sh.S0.value = H * 2; sh.S1.value = d; }
 export const cutScene = () => { fresh = 1; };
 export function trace(R, scene, cam, src, out, shaft) {
-  n++; const M = mats, su = rays.mode < 2; sh.sunOn.value = su ? 1 : 0; if (su && (n % 2 || fresh)) sunMap(R, scene); sh.tS.value = sm.depthTexture; sh.tC.value = src.texture; sh.tD.value = src.depthTexture; sh.px.value.set(1 / src.width, 1 / src.height); sh.eye.value.setFromMatrixPosition(cam.matrixWorld); VP.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); sh.IV.value.copy(VP).invert(); sh.nf0.value = cam.near * cam.far / (cam.far - cam.near); sh.nf1.value = cam.far / (cam.far - cam.near); sh.frame.value = n % 64;
+  n++; const M = mats, su = rays.mode < 2; sh.sunOn.value = su ? 1 : 0; if (su && (rays.tick % rays.every === 1 || fresh)) { rays.pre?.(rays); sunMap(R, scene); } sh.tS.value = sm.depthTexture; sh.tC.value = src.texture; sh.tD.value = src.depthTexture; sh.px.value.set(1 / src.width, 1 / src.height); sh.eye.value.setFromMatrixPosition(cam.matrixWorld); VP.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); sh.IV.value.copy(VP).invert(); sh.nf0.value = cam.near * cam.far / (cam.far - cam.near); sh.nf1.value = cam.far / (cam.far - cam.near); sh.frame.value = n % 64;
   go(R, M.trace, raw); feed(M.keep, raw); M.keep.uniforms.p0.value = hB.texture[0]; M.keep.uniforms.p1.value = hB.texture[1]; M.keep.uniforms.p2.value = hB.texture[2]; M.keep.uniforms.cut.value = fresh ? 0 : 1; go(R, M.keep, hA); PV.copy(VP); [hA, hB] = [hB, hA]; feed(M.soft, hB); go(R, M.soft, sf); feed(M.join, sf); const J = M.join.uniforms; J.str.value = rays.str; J.shf.value = su ? shaft : 0; J.dbg.value = rays.dbg; J.back.value = rays.mode === 2 ? 1.25 : 1; go(R, M.join, out); fresh = 0; }
