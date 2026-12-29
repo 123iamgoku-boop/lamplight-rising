@@ -1,4 +1,5 @@
 // Everyone who lives in the world of Lamplight Rising: name | build | what they do all day | what they say, one line per meeting.
+import { PEOPLE4 } from './data4.js';
 const rows = t => t.trim().split('\n').map(l => { const [name, build, job, ...say] = l.split('|'); return { name, build, job, say }; });
 // builds: worker, robe, coat, dress, guard, elder, kid, scholar. The city: x and z of home, how far they roam, then the same.
 export const CITY = `
@@ -137,7 +138,7 @@ Drone Bob|guard|patrol|Bzz. Sorry. Hello. Bzz.|I was promoted to Bee. My mother 
 Clover|kid|play|I have a pet larva! Her name is Princess and she's going to be HUGE.|Honey for breakfast, honey for lunch, honey for my hair by accident.`,
   17: `Quillon|scholar|read|Please do not read aloud. The last one is still climbing the shelves.|I am looking for the end of this book. I have been told I am in it.
 Margin|kid|gawk|I folded a paper knight and he saluted!|Someone drew a moustache on the villain. It was me. He's furious.
-Miss Index|dress|sweep|That book is nine hundred years overdue. You owe us a small kingdom.|Fiction is on the left. The things that escaped from fiction are everywhere.` }).map(([k, t]) => [k, rows(t)]));
+Miss Index|dress|sweep|That book is nine hundred years overdue. You owe us a small kingdom.|Fiction is on the left. The things that escaped from fiction are everywhere.`, ...PEOPLE4 }).map(([k, t]) => [k, rows(t)]));
 // the new keepers of the Far Lands camps: name, colour, first meeting, with work, when it is done
 export const KEEPERS = {
   24: ['Isaura', '#dce8ff', 'You walked here across the sky. Most people walk around. I like you already.', 'I have work, if you do not mind your own reflection watching.', 'Done? The other you looked tired. You look fine.'],

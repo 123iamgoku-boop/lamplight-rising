@@ -12,10 +12,10 @@ export const U = {
   sun: { value: V(.42, .72, .55).normalize() }, sunC: { value: col('#c9d2ff') }, amb: { value: col('#5a4a66') }, rim: { value: col('#ff7a3a') },
   fogC: { value: col('#2a1014') }, fogD: { value: .006 }, time: { value: 0 },
   // surface texture, sky colour for reflections, the mirror picture and its matrix, and switches for the costly parts
-  mA: { value: null }, mD: { value: null }, skA: { value: col('#0a0618') }, mR: { value: null }, rM: { value: new T.Matrix4() }, refl: { value: 0 }, slick: { value: 0 }, hq: { value: 1 }, vol: { value: 1 }, oa: { value: 0 },
+  mA: { value: null }, mD: { value: null }, skA: { value: col('#0a0618') }, mR: { value: null }, rM: { value: new T.Matrix4() }, refl: { value: 0 }, slick: { value: 0 }, nearR: { value: 10 }, hq: { value: 1 }, vol: { value: 1 }, oa: { value: 0 },
   lp: { value: [V(), V(), V()] }, lc: { value: [col('#000'), col('#000'), col('#000')] }, lr: { value: [1, 1, 1] },
 };
-const HEAD = `uniform vec3 sun,sunC,amb,rim,fogC,skA,lp[3],lc[3];uniform float fogD,time,lr[3],refl,slick,hq,vol,oa;uniform sampler2D mA,mD,mR;uniform mat4 rM;`;
+const HEAD = `uniform vec3 sun,sunC,amb,rim,fogC,skA,lp[3],lc[3];uniform float nearR,fogD,time,lr[3],refl,slick,hq,vol,oa;uniform sampler2D mA,mD,mR;uniform mat4 rM;`;
 // ---- one tiling surface texture made here, not downloaded: r height, g and b slope, a roughness (worn plates, cracks, grain)
 { const n = 256, H0 = new Float32Array(n * n), h = (x, y, s) => { const v = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); }, sm = t => t * t * (3 - 2 * t), vn = (x, y, c, s) => { const i = Math.floor(x), j = Math.floor(y), a = sm(x - i), b = sm(y - j), q = (p, r) => h((p % c + c) % c, (r % c + c) % c, s); return lerp(lerp(q(i, j), q(i + 1, j), a), lerp(q(i, j + 1), q(i + 1, j + 1), a), b); };
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const u = x / n, v = y / n; let f = 0, a = .5; for (let o = 0; o < 5; o++) { const c = 4 << o; f += vn(u * c, v * c, c, o) * a; a *= .5; } let d1 = 9, d2 = 9; const c = 6, wx = u * c + (f - .5) * .5, wy = v * c + (f - .5) * .5, I = Math.floor(wx), K = Math.floor(wy); for (let p = -1; p < 2; p++) for (let q = -1; q < 2; q++) { const X = ((I + p) % c + c) % c, Y = ((K + q) % c + c) % c, dx = I + p + h(X, Y, 9) - wx, dy = K + q + h(X, Y, 11) - wy, d = Math.hypot(dx, dy); if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; } const crack = Math.min(1, (d2 - d1) * 7), sc = Math.max(0, vn(u * 64 + v * 6, v * 6, 64, 21) - .82) * 2; H0[y * n + x] = clamp(f * .72 + crack * .3 - sc * .35, 0, 1); }
@@ -62,6 +62,9 @@ void main(){vec3 N=normalize(vN),Ng=N,W=normalize(cameraPosition-vP),C=vC;float 
 
 #ifndef BURST
 if(ink>.5&&distance(vP,cameraPosition)<7.5)discard;
+#endif
+#ifdef NEARF
+{float nd=distance(vP,cameraPosition);if(nd<nearR&&(ink>.5||fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>smoothstep(nearR*.72,nearR,nd)-.02))discard;}
 #endif
 if(spirit>.5){float l=dot(C,vec3(.3,.59,.11));if(dot(C,C)<.0022)C=glo*.03;else if(G>.5)C=mix(glo,vec3(1.),.4*l);else C=mix(mix(glo*.045+.01,glo*.44+.035,smoothstep(.12,.98,l)),C*(glo*.55+.06),.28);}
 if(hq>.5&&G<.5&&ink<.5){vec3 A=abs(N);
@@ -121,7 +124,7 @@ if(slick>.01&&Ng.y>.93&&G<.02&&refl<.05){wet=slick*.72*smoothstep(.43,.7,texture
 c=mix(c,flash,flashA);gl_FragColor=vec4(c,mix(alpha,clamp(G,0.,1.)*alpha-wet*.3*(1.-flashA),step(.999,alpha)*(1.-oa)));}`;
 export function solid(o = {}) {
   return new T.ShaderMaterial({
-    vertexShader: VERT, fragmentShader: FRAG, defines: { ...(o.burst ? { BURST: 1 } : {}), ...(o.inst ? { INST: 1 } : {}), ...(o.instm ? { INSTM: 1 } : {}) }, transparent: !!o.transparent, depthWrite: !o.transparent, side: o.side ?? T.FrontSide,
+    vertexShader: VERT, fragmentShader: FRAG, defines: { ...(o.instm || o.near ? { NEARF: 1 } : {}), ...(o.burst ? { BURST: 1 } : {}), ...(o.inst ? { INST: 1 } : {}), ...(o.instm ? { INSTM: 1 } : {}) }, transparent: !!o.transparent, depthWrite: !o.transparent, side: o.side ?? T.FrontSide,
     uniforms: { ...U, flash: { value: col('#fff') }, flashA: { value: 0 }, spirit: { value: 0 }, alpha: { value: o.alpha ?? 1 }, burst: { value: 0 }, bsize: { value: 6 }, glo: { value: col('#000') }, bs: { value: 1 }, charge: { value: 0 }, gls: { value: .55 }, rg: { value: .12 }, hide: { value: 0 } }
   });
 }

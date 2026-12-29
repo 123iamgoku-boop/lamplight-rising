@@ -102,7 +102,10 @@ lab|8|start|30|office|In Blackglass Labs, one square of floor is still on its lu
 neon|10|start|34|mall|In Neonfall, a piece of the street is having a sale.
 carn|13|start|34|fun|In the Hollow Carnival, there is confetti that was not thrown.
 tome|17|start|30|school|In the Endless Library, one floor board is a desk.
-moon|11|start|36|street|On the Pale Moon, somebody has mown a lawn.`);
+moon|11|start|36|street|On the Pale Moon, somebody has mown a lawn.
+toybox|47|start|38|school|In the Toybox, one square of the blanket has homework on it.
+dream|49|start|40|pool|In the Long Dream, one cloud is wet.
+hallow|52|start|40|hotel|In Lantern Eve, there is a door mat, and no door.`);
 // odd things that are not behind a wall
 export const ODD = rows(`
 bell|Ring the Great Lamp|Strike the great lamp in the middle of the city twelve times.|g40 s2
@@ -113,5 +116,5 @@ night|The Moth Seller|Somebody waits on the road south of the city, but only aft
 edge|The End of the World|Keep walking until there is no more map.|g120 s3
 tiny|Somebody Small|There is a very small door in the Hollowwood.|g50 T2 O2 s1
 stones|Four Singing Stones|Four stones in the Red Maples want to teach you a tune.|r:fork s2`);
-export const DUCKLAND = [...Array(6).fill('hub'), 'court', 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, ...ORDER];
-export const DUCKPAY = [[5, 's3', '3 sparks'], [10, 'r:squeak', 'Squeaky, a relic'], [20, 'g150 p6', 'glint and 6 stat points'], [30, 's8', '8 sparks'], [40, 'r:golduck', 'The Golden Duck, a relic'], [50, 'w:Honk', 'Honk, a weapon']];
+export const DUCKLAND = [...Array(6).fill('hub'), 'court', 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, ...ORDER, 45, 46, 47, 48, 49, 50, 51, 52];
+export const DUCKPAY = [[5, 's3', '3 sparks'], [10, 'r:squeak', 'Squeaky, a relic'], [20, 'g150 p6', 'glint and 6 stat points'], [30, 's8', '8 sparks'], [40, 'r:golduck', 'The Golden Duck, a relic'], [50, 'w:Honk', 'Honk, a weapon'], [58, 's10 k2', '10 sparks and 2 power points']];
